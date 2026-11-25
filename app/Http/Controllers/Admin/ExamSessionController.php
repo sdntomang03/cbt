@@ -10,6 +10,7 @@ use App\Models\School;
 use App\Models\StudentAnswer;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Vinkla\Hashids\Facades\Hashids;
 
@@ -228,6 +229,89 @@ class ExamSessionController extends Controller
         $examSession->students()->syncWithoutDetaching($syncData);
 
         return back()->with('success', 'Siswa berhasil ditambahkan ke sesi ujian.');
+    }
+
+    /**
+     * Tambahkan siswa ke sesi berdasarkan daftar username berformat JSON.
+     */
+    public function studentStoreJson(Request $request, ExamSession $examSession)
+    {
+        $validated = $request->validate([
+            'usernames_json' => 'required|string',
+        ]);
+
+        try {
+            $usernames = json_decode($validated['usernames_json'], false, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return back()
+                ->withErrors(['usernames_json' => 'Format JSON tidak valid. Gunakan array JSON username.'])
+                ->withInput();
+        }
+
+        if (! is_array($usernames) || count($usernames) === 0) {
+            return back()
+                ->withErrors(['usernames_json' => 'JSON harus berupa array berisi minimal satu username.'])
+                ->withInput();
+        }
+
+        $usernames = array_map(
+            static fn ($username) => is_string($username) ? trim($username) : $username,
+            $usernames
+        );
+
+        $validator = Validator::make(
+            ['usernames' => $usernames],
+            [
+                'usernames' => 'required|array|min:1',
+                'usernames.*' => 'required|string|distinct',
+            ],
+            [
+                'usernames.*.required' => 'Setiap item JSON harus berisi username.',
+                'usernames.*.string' => 'Setiap username harus berupa teks.',
+                'usernames.*.distinct' => 'Username tidak boleh duplikat.',
+            ]
+        );
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors(['usernames_json' => $validator->errors()->first()])
+                ->withInput();
+        }
+
+        $students = User::role('siswa')
+            ->whereIn('username', $usernames)
+            ->get(['id', 'username']);
+
+        $foundUsernames = $students->pluck('username')->all();
+        $missingUsernames = array_values(array_diff($usernames, $foundUsernames));
+
+        if ($missingUsernames !== []) {
+            return back()
+                ->withErrors([
+                    'usernames_json' => 'Username siswa tidak ditemukan: '.implode(', ', $missingUsernames),
+                ])
+                ->withInput();
+        }
+
+        $studentIds = $students->pluck('id')->all();
+        $existingIds = $examSession->students()
+            ->whereIn('users.id', $studentIds)
+            ->pluck('users.id')
+            ->all();
+        $newStudentIds = array_values(array_diff($studentIds, $existingIds));
+
+        $syncData = [];
+        foreach ($studentIds as $studentId) {
+            $syncData[$studentId] = ['school_id' => $examSession->school_id];
+        }
+
+        $examSession->students()->syncWithoutDetaching($syncData);
+
+        $message = count($newStudentIds) > 0
+            ? count($newStudentIds).' peserta berhasil ditambahkan ke sesi ujian.'
+            : 'Semua username sudah terdaftar di sesi ujian.';
+
+        return back()->with('success', $message);
     }
 
     /**

@@ -2,6 +2,7 @@
     <div class="py-10 min-h-screen font-sans bg-gray-50" x-data="{
             search: '',
             searchRight: '',
+            showJsonModal: {{ $errors->has('usernames_json') ? 'true' : 'false' }},
             selectAllLeft: false,
             selectAllRight: false,
             // Menyimpan state accordion (buka/tutup kelas)
@@ -126,6 +127,10 @@
                         <h3 class="font-black text-xl text-gray-800 shrink-0">Siswa Tersedia</h3>
 
                         <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto justify-end">
+                            <button type="button" @click="showJsonModal = true"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
+                                <i class="fas fa-file-code"></i> Tambah via JSON
+                            </button>
                             @if(auth()->user()->hasRole('admin'))
                             <form method="GET"
                                 action="{{ route('admin.exam-sessions.students.index', $examSession->id) }}">
@@ -337,6 +342,52 @@
                     </form>
                 </div>
 
+            </div>
+        </div>
+
+        <div x-show="showJsonModal" x-cloak @keydown.escape.window="showJsonModal = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+            <div @click.outside="showJsonModal = false"
+                class="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+                <div class="mb-5 flex items-start justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-black text-gray-800">Tambah Peserta via JSON</h3>
+                        <p class="mt-1 text-sm text-gray-500">Masukkan daftar username siswa dalam array JSON.</p>
+                    </div>
+                    <button type="button" @click="showJsonModal = false"
+                        class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                        aria-label="Tutup modal">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form action="{{ route('admin.exam-sessions.students.import-json', $examSession->id) }}" method="POST">
+                    @csrf
+                    <label for="usernames_json" class="mb-2 block text-sm font-bold text-gray-700">
+                        JSON username
+                    </label>
+                    <textarea id="usernames_json" name="usernames_json" rows="8"
+                        placeholder='["username1", "username2"]'
+                        class="w-full rounded-xl border-gray-200 font-mono text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('usernames_json', '[
+  "username1",
+  "username2"
+]') }}</textarea>
+                    @error('usernames_json')
+                    <p class="mt-2 text-sm font-semibold text-rose-600">{{ $message }}</p>
+                    @enderror
+                    <p class="mt-2 text-xs text-gray-500">Username harus terdaftar dan memiliki role siswa.</p>
+
+                    <div class="mt-6 flex justify-end gap-3">
+                        <button type="button" @click="showJsonModal = false"
+                            class="rounded-xl bg-gray-100 px-5 py-3 text-sm font-bold text-gray-600 hover:bg-gray-200">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700">
+                            Tambahkan Peserta
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

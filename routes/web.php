@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Admin\ClassroomController;
 use App\Http\Controllers\Admin\AcademicYearController;
+use App\Http\Controllers\Admin\ClassroomController;
 use App\Http\Controllers\Admin\DashboardController; // <-- Pastikan ini di-import
 use App\Http\Controllers\Admin\ExamSessionController;
 use App\Http\Controllers\Admin\ItemAnalysisController;
@@ -146,6 +146,7 @@ Route::middleware(['auth', 'role:admin|operator|guru'])
         // Manajemen Sesi Ujian (Jadwal)
         Route::post('exam-sessions/{exam_session}/regenerate-token', [ExamSessionController::class, 'regenerateToken'])->name('exam-sessions.regenerate-token');
         Route::get('exam-sessions/{exam_session}/students', [ExamSessionController::class, 'studentIndex'])->name('exam-sessions.students.index');
+        Route::post('exam-sessions/{exam_session}/students/import-json', [ExamSessionController::class, 'studentStoreJson'])->name('exam-sessions.students.import-json');
         Route::post('exam-sessions/{exam_session}/students', [ExamSessionController::class, 'studentStore'])->name('exam-sessions.students.store');
         Route::delete('exam-sessions/{examSession}/students/mass-destroy', [ExamSessionController::class, 'destroyMass'])->name('exam-sessions.students.destroyMass');
         Route::resource('exam-sessions', ExamSessionController::class);
