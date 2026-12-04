@@ -204,6 +204,10 @@ Route::middleware(['auth', 'role:admin|operator|guru'])
         Route::post('/sessions/{exam_session}/reset/{student}', [ProctorController::class, 'reset'])->name('reset');
         Route::get('/sessions/{exam_session}/export-analysis', [ProctorController::class, 'exportAnalysis'])->name('sessions.export-analysis');
         Route::get('/sessions/{exam_session}/export-json', [ProctorController::class, 'exportJson'])->name('sessions.export-json');
+        Route::get('/sessions/{exam_session}/manual-grading', [ProctorEssayGradingController::class, 'manualIndex'])
+            ->name('sessions.manual-grading.index');
+        Route::get('/sessions/{exam_session}/manual-grading/{question}', [ProctorEssayGradingController::class, 'manualQuestion'])
+            ->name('sessions.manual-grading.question');
         Route::post('/sessions/{exam_session}/answers/{answerId}/grade', [ProctorEssayGradingController::class, 'grade'])
             ->name('sessions.answers.grade');
         Route::post('/sessions/{exam_session}/grade-essays-ai', [ProctorEssayGradingController::class, 'gradeAllWithAi'])

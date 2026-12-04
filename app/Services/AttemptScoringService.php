@@ -159,9 +159,13 @@ class AttemptScoringService
         $weighted = $this->isWeightedProfile($profile) || $question->type === 'tkp';
         $answer = $this->normaliseAnswer($answer);
         $empty = $answer === null || $answer === '' || $answer === [];
+        $correct = (float) ($rules['correct'] ?? 1);
+        $emptyScore = (float) ($rules['empty'] ?? 0);
 
-        if ($question->type === 'essay' && $question->manual_grading) {
-            $maximum = max(0, (float) $question->max_score);
+        if ($question->type === 'essay' && ($question->manual_grading || $gradedScore !== null)) {
+            $maximum = $question->manual_grading
+                ? max(0, (float) $question->max_score)
+                : max($correct, $emptyScore, 0);
 
             return [
                 'score' => $empty ? 0.0 : min($maximum, max(0.0, (float) ($gradedScore ?? 0))),
@@ -181,9 +185,7 @@ class AttemptScoringService
             }
         }
 
-        $correct = (float) ($rules['correct'] ?? 1);
         $wrong = (float) ($rules['wrong'] ?? 0);
-        $emptyScore = (float) ($rules['empty'] ?? 0);
         $isCorrect = $this->isCorrect($question, $answer);
 
         return [
@@ -235,7 +237,10 @@ class AttemptScoringService
                 );
                 $isWeighted = $this->isWeightedProfile($profile) || $question->type === 'tkp';
 
-                if ($question->type === 'essay' && $question->manual_grading) {
+                $isManuallyGraded = $question->type === 'essay'
+                    && ($question->manual_grading
+                        || ($answerRecord?->grading_method === 'manual' && $answerRecord?->graded_at));
+                if ($isManuallyGraded) {
                     if ((float) $questionScore['score'] >= (float) $questionScore['maximum']) {
                         $benar++;
                     } else {

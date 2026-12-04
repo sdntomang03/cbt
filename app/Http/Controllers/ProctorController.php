@@ -136,16 +136,16 @@ class ProctorController extends Controller
 
         // 4. Ambil data sekolah khusus untuk filter Super Admin
         $schools = auth()->user()->hasRole('admin') ? School::orderBy('name')->get() : [];
-        $hasManualEssayQuestions = $examSession->exam->questions()
-            ->where('type', 'essay')
-            ->where('manual_grading', true)
-            ->exists();
+        $essayQuestions = $examSession->exam->questions()->where('type', 'essay');
+        $hasEssayQuestions = (clone $essayQuestions)->exists();
+        $hasManualEssayQuestions = (clone $essayQuestions)->where('manual_grading', true)->exists();
 
         // 5. Tampilkan view pertama kali dimuat
         return view('proctor.monitoring', compact(
             'examSession',
             'students',
             'schools',
+            'hasEssayQuestions',
             'hasManualEssayQuestions'
         ));
     }

@@ -119,6 +119,14 @@
                             <span>Analisis</span>
                         </a>
 
+                        @if($hasEssayQuestions)
+                        <a href="{{ route('proctor.sessions.manual-grading.index', $examSession) }}"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200/50 px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 w-full sm:w-auto">
+                            <i class="fas fa-edit text-[10px]"></i>
+                            <span>Koreksi Manual</span>
+                        </a>
+                        @endif
+
                         @if($hasManualEssayQuestions)
                             @if(config('services.deepseek.key'))
                             <button @click="gradeEssaysWithAi" :disabled="isAiGrading"

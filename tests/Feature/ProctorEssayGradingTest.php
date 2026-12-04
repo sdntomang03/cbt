@@ -124,6 +124,100 @@ class ProctorEssayGradingTest extends TestCase
         ]);
     }
 
+    public function test_manual_grading_pages_list_questions_and_answers_for_all_participants(): void
+    {
+        $sectionId = $this->question->exam_section_id;
+        $shortAnswerQuestion = Question::create([
+            'exam_section_id' => $sectionId,
+            'user_id' => $this->grader->id,
+            'type' => 'essay',
+            'content' => 'Sebutkan ibu kota Indonesia.',
+            'manual_grading' => false,
+        ]);
+        QuestionOption::create([
+            'question_id' => $shortAnswerQuestion->id,
+            'option_text' => 'Jakarta',
+            'is_correct' => true,
+        ]);
+
+        $firstStudent = User::factory()->create(['name' => 'Peserta Satu']);
+        $secondStudent = User::factory()->create(['name' => 'Peserta Dua']);
+        $firstAttempt = $this->createAttempt($firstStudent, 'completed');
+        $secondAttempt = $this->createAttempt($secondStudent, 'completed');
+        $this->createAnswer($firstAttempt, 'Jakarta');
+        $this->createAnswer($secondAttempt, 'DKI Jakarta');
+        StudentAnswer::create([
+            'exam_attempt_id' => $firstAttempt->id,
+            'question_id' => $shortAnswerQuestion->id,
+            'answer' => 'Jakarta',
+        ]);
+        StudentAnswer::create([
+            'exam_attempt_id' => $secondAttempt->id,
+            'question_id' => $shortAnswerQuestion->id,
+            'answer' => 'Bandung',
+        ]);
+
+        $this->actingAs($this->grader)
+            ->get(route('proctor.sessions.manual-grading.index', $this->examSession))
+            ->assertOk()
+            ->assertSee('Isian Singkat')
+            ->assertSee('Uraian')
+            ->assertSee('Sebutkan ibu kota Indonesia.')
+            ->assertSee('Jelaskan konsep pengujian.');
+
+        $this->actingAs($this->grader)
+            ->get(route('proctor.sessions.manual-grading.question', [$this->examSession, $shortAnswerQuestion]))
+            ->assertOk()
+            ->assertSee('Peserta Satu')
+            ->assertSee('Peserta Dua')
+            ->assertSee('Jakarta')
+            ->assertSee('Bandung')
+            ->assertSee('Simpan Nilai');
+    }
+
+    public function test_manual_correction_can_override_a_short_answer_score(): void
+    {
+        $this->question->delete();
+        $question = Question::create([
+            'exam_section_id' => ExamSection::where('exam_id', $this->examSession->exam_id)->value('id'),
+            'user_id' => $this->grader->id,
+            'type' => 'essay',
+            'content' => 'Sebutkan ibu kota Indonesia.',
+            'manual_grading' => false,
+        ]);
+        QuestionOption::create([
+            'question_id' => $question->id,
+            'option_text' => 'Jakarta',
+            'is_correct' => true,
+        ]);
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'completed');
+        $answer = StudentAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'question_id' => $question->id,
+            'answer' => 'Jawaban yang dinilai manual',
+        ]);
+
+        $this->actingAs($this->grader)
+            ->post(route('proctor.sessions.answers.grade', [$this->examSession, $answer->id]), [
+                'score' => 0.5,
+                'feedback' => 'Diberi nilai parsial oleh guru.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 0.5,
+            'grading_method' => 'manual',
+            'grading_feedback' => 'Diberi nilai parsial oleh guru.',
+        ]);
+        $this->assertDatabaseHas('exam_attempts', [
+            'id' => $attempt->id,
+            'raw_score' => 0.5,
+            'final_score' => 50,
+        ]);
+    }
+
     public function test_ungraded_manual_essay_does_not_keep_an_old_automatic_score(): void
     {
         $student = User::factory()->create();
@@ -167,6 +261,7 @@ class ProctorEssayGradingTest extends TestCase
             ->get(route('proctor.monitor', $this->examSession))
             ->assertOk()
             ->assertSee('Koreksi Uraian AI')
+            ->assertSee('Koreksi Manual')
             ->assertSee('Teks soal dan jawaban siswa yang belum dinilai akan dikirim ke DeepSeek AI tanpa nama siswa.');
     }
 

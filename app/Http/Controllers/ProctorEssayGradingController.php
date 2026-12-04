@@ -15,6 +15,98 @@ use Illuminate\Http\Request;
 
 class ProctorEssayGradingController extends Controller
 {
+    public function manualIndex(ExamSession $examSession)
+    {
+        $this->ensureCanGrade($examSession);
+
+        $questions = $examSession->exam->questions()
+            ->where('questions.type', 'essay')
+            ->with('options')
+            ->orderBy('exam_section_id')
+            ->orderBy('questions.id')
+            ->get();
+        $attemptIds = ExamAttempt::where('exam_session_id', $examSession->id)->pluck('id');
+        $answersByQuestion = $attemptIds->isEmpty() || $questions->isEmpty()
+            ? collect()
+            : StudentAnswer::withoutGlobalScopes()
+                ->whereIn('exam_attempt_id', $attemptIds)
+                ->whereIn('question_id', $questions->modelKeys())
+                ->get()
+                ->groupBy('question_id');
+
+        $questions->each(function (Question $question) use ($answersByQuestion) {
+            $answers = $answersByQuestion->get($question->id, collect())
+                ->filter(fn (StudentAnswer $answer) => $this->hasAnswer($answer->answer));
+            $question->setAttribute('answered_count', $answers->count());
+            $question->setAttribute('graded_count', $answers->filter(fn ($answer) => $answer->graded_at)->count());
+        });
+
+        $participantCount = $attemptIds->count();
+
+        return view('proctor.manual-grading.index', compact(
+            'examSession',
+            'questions',
+            'participantCount'
+        ));
+    }
+
+    public function manualQuestion(ExamSession $examSession, Question $question)
+    {
+        $this->ensureCanGrade($examSession);
+        $this->ensureGradeableEssayBelongsToSession($examSession, $question);
+        $question->loadMissing(['options', 'section.scoringProfile']);
+
+        $attempts = ExamAttempt::with('user')
+            ->where('exam_session_id', $examSession->id)
+            ->get()
+            ->sortBy(fn (ExamAttempt $attempt) => mb_strtolower($attempt->user?->name ?? ''))
+            ->values();
+        $answers = $attempts->isEmpty()
+            ? collect()
+            : StudentAnswer::withoutGlobalScopes()
+                ->whereIn('exam_attempt_id', $attempts->modelKeys())
+                ->where('question_id', $question->id)
+                ->get()
+                ->keyBy('exam_attempt_id');
+        $profile = $question->section?->scoringProfile;
+        $scoring = app(AttemptScoringService::class);
+        $maximum = $scoring->scoreQuestion($question, 'grading-preview', $profile)['maximum'];
+        $participants = $attempts->map(function (ExamAttempt $attempt) use ($answers, $question, $profile, $scoring, $maximum) {
+            $answer = $answers->get($attempt->id);
+            $hasAnswer = $answer && $this->hasAnswer($answer->answer);
+            $score = $hasAnswer
+                ? $scoring->scoreQuestion(
+                    $question,
+                    $answer->answer,
+                    $profile,
+                    $answer->graded_at ? (float) $answer->score : null
+                )
+                : ['score' => 0.0, 'maximum' => $question->manual_grading ? (float) $question->max_score : 1.0];
+            $answerText = $answer?->answer;
+            if (! is_string($answerText)) {
+                $answerText = $answerText === null
+                    ? ''
+                    : (json_encode($answerText, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '');
+            }
+
+            return [
+                'attempt' => $attempt,
+                'answer' => $answer,
+                'has_answer' => (bool) $hasAnswer,
+                'answer_text' => $answerText,
+                'score' => $score['score'],
+                'maximum' => $maximum,
+            ];
+        });
+
+        return view('proctor.manual-grading.question', compact(
+            'examSession',
+            'question',
+            'participants',
+            'maximum'
+        ));
+    }
+
     public function grade(Request $request, ExamSession $examSession, int $answerId)
     {
         $this->ensureCanGrade($examSession);
@@ -24,10 +116,16 @@ class ProctorEssayGradingController extends Controller
             ->where('exam_session_id', $examSession->id)
             ->firstOrFail();
         $question = Question::withoutGlobalScopes()->findOrFail($answer->question_id);
-        $this->ensureManualEssayBelongsToSession($examSession, $question);
+        $this->ensureGradeableEssayBelongsToSession($examSession, $question);
+        $question->loadMissing(['section.scoringProfile', 'options']);
+        $maximum = app(AttemptScoringService::class)->scoreQuestion(
+            $question,
+            'grading-preview',
+            $question->section?->scoringProfile
+        )['maximum'];
 
         $data = $request->validate([
-            'score' => ['required', 'numeric', 'min:0', 'max:'.$question->max_score],
+            'score' => ['required', 'numeric', 'min:0', 'max:'.$maximum],
             'feedback' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -45,7 +143,7 @@ class ProctorEssayGradingController extends Controller
             }
         });
 
-        return back()->with('success', 'Nilai uraian berhasil disimpan.');
+        return back()->with('success', 'Nilai berhasil disimpan.');
     }
 
     public function gradeAllWithAi(
@@ -162,11 +260,10 @@ class ProctorEssayGradingController extends Controller
         }
     }
 
-    private function ensureManualEssayBelongsToSession(ExamSession $examSession, Question $question): void
+    private function ensureGradeableEssayBelongsToSession(ExamSession $examSession, Question $question): void
     {
         abort_unless(
             $question->type === 'essay'
-                && $question->manual_grading
                 && ExamSection::where('exam_id', $examSession->exam_id)
                     ->whereKey($question->exam_section_id)
                     ->exists(),
