@@ -104,6 +104,30 @@ class ProctorEssayGradingTest extends TestCase
         ]);
     }
 
+    public function test_manual_grade_endpoint_returns_json_for_ajax_requests(): void
+    {
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'ongoing');
+        $answer = $this->createAnswer($attempt, 'Penjelasan siswa');
+
+        $this->actingAs($this->grader)
+            ->postJson(route('proctor.sessions.answers.grade', [$this->examSession, $answer->id]), [
+                'score' => 3.25,
+                'feedback' => 'Bagus.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'Nilai berhasil disimpan.')
+            ->assertJsonPath('score', 3.25)
+            ->assertJsonPath('maximum', 5);
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 3.25,
+            'grading_method' => 'manual',
+        ]);
+    }
+
     public function test_manual_grade_rejects_scores_above_the_question_maximum(): void
     {
         $student = User::factory()->create();

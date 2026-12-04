@@ -65,18 +65,18 @@
                         </p>
                     </div>
                     @if($hasAnswer && $answer->graded_at)
-                        <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700">
+                        <span data-grade-status class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700">
                             {{ $answer->grading_method === 'ai' ? 'Dinilai AI' : 'Dinilai manual' }} ·
                             {{ number_format((float) $participant['score'], 2) }} / {{ number_format((float) $maximum, 2) }}
                         </span>
                     @elseif($hasAnswer && $question->manual_grading)
-                        <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700">Belum dinilai</span>
+                        <span data-grade-status class="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-700">Belum dinilai</span>
                     @elseif($hasAnswer)
-                        <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-black text-sky-700">
+                        <span data-grade-status class="rounded-full bg-sky-50 px-3 py-1 text-xs font-black text-sky-700">
                             Otomatis · {{ number_format((float) $participant['score'], 2) }} / {{ number_format((float) $maximum, 2) }}
                         </span>
                     @else
-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500">Belum menjawab</span>
+                        <span data-grade-status class="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500">Belum menjawab</span>
                     @endif
                 </div>
 
@@ -86,7 +86,7 @@
 
                 @if($hasAnswer)
                     <form action="{{ route('proctor.sessions.answers.grade', [$examSession, $answer->id]) }}"
-                        method="POST" class="grid gap-4 rounded-xl border border-slate-100 bg-white sm:grid-cols-[180px_1fr_auto] sm:items-end">
+                        method="POST" data-grade-form class="grid gap-4 rounded-xl border border-slate-100 bg-white sm:grid-cols-[180px_1fr_auto] sm:items-end">
                         @csrf
                         <label class="block">
                             <span class="mb-1 block text-xs font-black text-slate-600">Nilai (maks. {{ number_format((float) $maximum, 2) }})</span>
@@ -99,10 +99,11 @@
                             <textarea name="feedback" rows="2" maxlength="2000"
                                 class="w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:ring-emerald-500">{{ old('feedback', $answer->grading_feedback) }}</textarea>
                         </label>
-                        <button type="submit"
+                        <button type="submit" data-grade-submit
                             class="rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-black text-white hover:bg-emerald-700">
                             Simpan Nilai
                         </button>
+                        <p data-grade-message role="status" aria-live="polite" class="text-sm font-bold sm:col-span-3"></p>
                     </form>
                 @endif
             </section>
@@ -112,4 +113,54 @@
             </div>
         @endforelse
     </div>
+
+    @push('scripts')
+        <script>
+            document.querySelectorAll('[data-grade-form]').forEach((form) => {
+                form.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+
+                    const button = form.querySelector('[data-grade-submit]');
+                    const message = form.querySelector('[data-grade-message]');
+                    const status = form.closest('section').querySelector('[data-grade-status]');
+                    const originalButtonText = button.textContent;
+
+                    button.disabled = true;
+                    button.textContent = 'Menyimpan...';
+                    message.textContent = '';
+                    message.className = 'text-sm font-bold sm:col-span-3';
+
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: new FormData(form),
+                        });
+                        const result = await response.json();
+
+                        if (!response.ok) {
+                            const validationMessage = result.errors
+                                ? Object.values(result.errors).flat()[0]
+                                : null;
+                            throw new Error(validationMessage || result.message || 'Nilai gagal disimpan.');
+                        }
+
+                        message.textContent = result.message;
+                        message.classList.add('text-emerald-700');
+                        status.textContent = `Dinilai manual · ${Number(result.score).toFixed(2)} / ${Number(result.maximum).toFixed(2)}`;
+                        status.className = 'rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-700';
+                    } catch (error) {
+                        message.textContent = error.message || 'Terjadi kesalahan saat menyimpan nilai.';
+                        message.classList.add('text-rose-700');
+                    } finally {
+                        button.disabled = false;
+                        button.textContent = originalButtonText;
+                    }
+                });
+            });
+        </script>
+    @endpush
 </x-app-layout>

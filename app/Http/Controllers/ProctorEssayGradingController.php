@@ -143,7 +143,18 @@ class ProctorEssayGradingController extends Controller
             }
         });
 
-        return back()->with('success', 'Nilai berhasil disimpan.');
+        $message = 'Nilai berhasil disimpan.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'score' => round((float) $data['score'], 2),
+                'maximum' => $maximum,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function gradeAllWithAi(
