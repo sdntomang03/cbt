@@ -146,8 +146,7 @@
                     text-emerald-600 border-emerald-100'],
                     'matching' => ['label' => 'Menjodohkan', 'icon' => 'fa-exchange-alt', 'badge' => 'bg-amber-50
                     text-amber-600 border-amber-100'],
-                    'essay' => ['label' => 'Isian Singkat', 'icon' => 'fa-keyboard', 'badge' => 'bg-blue-50
-                    text-blue-600 border-blue-100'],
+                    'essay' => ['label' => $q->manual_grading ? 'Uraian' : 'Isian Singkat', 'icon' => $q->manual_grading ? 'fa-align-left' : 'fa-keyboard', 'badge' => $q->manual_grading ? 'bg-violet-50 text-violet-600 border-violet-100' : 'bg-blue-50 text-blue-600 border-blue-100'],
                     ];
                     $t = $types[$q->type] ?? ['label' => $q->type, 'icon' => 'fa-question', 'badge' => 'bg-slate-50
                     text-slate-400'];

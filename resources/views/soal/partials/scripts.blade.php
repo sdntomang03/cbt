@@ -641,7 +641,8 @@ quill.setSelection(cursor + latexText.length - 2);
                 { id: 'tkp',            label: 'TKP Berbobot',  icon: 'fa-weight-hanging' },
                 { id: 'true_false',     label: 'Benar/Salah',   icon: 'fa-list-ol'      },
                 { id: 'matching',       label: 'Menjodohkan',   icon: 'fa-exchange-alt' },
-                { id: 'essay',          label: 'Isian / Uraian', icon: 'fa-keyboard'     },
+                { id: 'short_answer',   label: 'Isian Singkat', icon: 'fa-keyboard'     },
+                { id: 'essay',          label: 'Uraian',        icon: 'fa-align-left'   },
             ],
 
             init() {
@@ -668,7 +669,7 @@ quill.setSelection(cursor + latexText.length - 2);
                     }
                 }
                 this.form = {
-                    type:        q.type,
+                    type:        q.type === 'essay' && !q.manual_grading ? 'short_answer' : q.type,
                     content:     q.content     || '',
                     explanation: q.explanation || '',
                     exam_section_id: q.exam_section_id || '',
@@ -726,13 +727,27 @@ quill.setSelection(cursor + latexText.length - 2);
                 optionEditors = {};
             },
 
+            changeType(type) {
+                if (type === this.form.type) return;
+
+                const essayTypes = ['essay', 'short_answer'];
+                if (essayTypes.includes(type) && essayTypes.includes(this.form.type)) {
+                    this.form.type = type;
+                    this.form.manual_grading = type === 'essay';
+                    return;
+                }
+
+                this.form.type = type;
+                this.resetOptions();
+            },
+
             resetOptions() {
                 this.destroyOptionEditors();
                 this.form.options = [];
-                this.form.manual_grading = false;
+                this.form.manual_grading = this.form.type === 'essay';
                 this.form.max_score = 1;
 
-                if (this.form.type === 'essay') {
+                if (['essay', 'short_answer'].includes(this.form.type)) {
                     this.form.options.push({ option_text: '', is_correct: 1 });
                 } else if (this.form.type === 'true_false') {
                     for (let i = 0; i < 3; i++)
@@ -751,7 +766,7 @@ quill.setSelection(cursor + latexText.length - 2);
             addOption() {
                 if (this.form.type === 'matching') {
                     this.form.options.push({ premise_text: '', target_text: '' });
-                } else if (['essay', 'true_false'].includes(this.form.type)) {
+                } else if (['essay', 'short_answer', 'true_false'].includes(this.form.type)) {
                     this.form.options.push({ option_text: '', is_correct: 1 });
                 } else {
                     this.form.options.push({ option_text: '', is_correct: 0, score_weight: this.form.type === 'tkp' ? 1 : 0 });
@@ -852,6 +867,9 @@ quill.setSelection(cursor + latexText.length - 2);
                 const toB64 = str => str ? btoa(unescape(encodeURIComponent(str))) : null;
 
                 let payload         = JSON.parse(JSON.stringify(this.form));
+                payload.type        = this.form.type === 'short_answer' ? 'short_answer' : this.form.type;
+                payload.manual_grading = this.form.type === 'essay';
+                payload.max_score   = this.form.type === 'essay' ? this.form.max_score : 1;
                 payload.content     = toB64(payload.content);
                 payload.explanation = toB64(payload.explanation) ?? null;
                 payload.options     = payload.options.map(opt => {

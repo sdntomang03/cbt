@@ -75,6 +75,8 @@ class AiQuestionGeneratorTest extends TestCase
             ->assertOk()
             ->assertSee('Acuan Jawaban')
             ->assertSee('Buat dengan AI')
+            ->assertSee('Isian Singkat')
+            ->assertSee('Uraian')
             ->assertSee(route('admin.exams.soal.generate-reference', $this->exam), false);
     }
 
@@ -143,6 +145,30 @@ class AiQuestionGeneratorTest extends TestCase
         $this->assertTrue($question->manual_grading);
         $this->assertSame('5.00', $question->max_score);
         $this->assertSame($reference, $question->options()->firstOrFail()->option_text);
+    }
+
+    public function test_short_answer_keeps_multiple_exact_accepted_answers(): void
+    {
+        $section = $this->examSections[0];
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.exams.soal.store', $this->exam), [
+                'type' => 'short_answer',
+                'content' => base64_encode('<p>Sebutkan nama ibu kota Indonesia.</p>'),
+                'explanation' => null,
+                'exam_section_id' => $section->id,
+                'options' => [
+                    ['option_text' => base64_encode('Jakarta'), 'is_correct' => true],
+                    ['option_text' => base64_encode('DKI Jakarta'), 'is_correct' => true],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $question = Question::where('exam_section_id', $section->id)->firstOrFail();
+        $this->assertSame('essay', $question->type);
+        $this->assertFalse($question->manual_grading);
+        $this->assertSame(['Jakarta', 'DKI Jakarta'], $question->options()->orderBy('id')->pluck('option_text')->all());
     }
 
     public function test_tkp_question_and_score_weights_are_saved_to_the_selected_exam_section(): void

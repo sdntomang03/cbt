@@ -246,13 +246,19 @@
                 => 'bg-emerald-50 text-emerald-600 border-emerald-100'],
                 'matching' => ['label' => 'Menjodohkan', 'icon' => 'fa-exchange-alt', 'color' => 'bg-amber-400', 'badge'
                 => 'bg-amber-50 text-amber-600 border-amber-100'],
-                'essay' => ['label' => 'Isian Singkat', 'icon' => 'fa-keyboard', 'color' => 'bg-blue-400', 'badge' =>
-                'bg-blue-50 text-blue-600 border-blue-100'],
+                'essay' => ['label' => 'Uraian', 'icon' => 'fa-align-left', 'color' => 'bg-violet-400', 'badge' =>
+                'bg-violet-50 text-violet-600 border-violet-100'],
                 ];
                 $types['tkp'] = ['label' => 'TKP Berbobot', 'icon' => 'fa-weight-hanging', 'color' => 'bg-orange-400',
                 'badge' => 'bg-orange-50 text-orange-600 border-orange-100'];
                 $t = $types[$q->type] ?? ['label' => $q->type, 'icon' => 'fa-question', 'color' => 'bg-slate-300',
                 'badge' => 'bg-slate-50 text-slate-400'];
+                if ($q->type === 'essay' && ! $q->manual_grading) {
+                    $t['label'] = 'Isian Singkat';
+                    $t['icon'] = 'fa-keyboard';
+                    $t['color'] = 'bg-blue-400';
+                    $t['badge'] = 'bg-blue-50 text-blue-600 border-blue-100';
+                }
                 @endphp
 
                 <div
@@ -326,8 +332,9 @@
                             </div>
 
                             <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                                <h5 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Kunci
-                                    Jawaban:</h5>
+                                <h5 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                                    {{ $q->type === 'essay' && $q->manual_grading ? 'Acuan Jawaban:' : 'Kunci Jawaban:' }}
+                                </h5>
 
                                 @if(in_array($q->type, ['single_choice', 'complex_choice', 'tkp']))
                                 <div class="space-y-2">

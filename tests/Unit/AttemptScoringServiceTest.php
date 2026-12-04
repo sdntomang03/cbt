@@ -100,6 +100,23 @@ class AttemptScoringServiceTest extends TestCase
         $this->assertSame(4.0, $result['maximum']);
     }
 
+    public function test_short_answer_accepts_any_configured_answer_variant(): void
+    {
+        $question = new Question([
+            'type' => 'essay',
+            'manual_grading' => false,
+        ]);
+        $question->setRelation('options', new Collection([
+            new QuestionOption(['option_text' => 'Jakarta', 'is_correct' => true]),
+            new QuestionOption(['option_text' => 'DKI Jakarta', 'is_correct' => true]),
+        ]));
+        $service = app(AttemptScoringService::class);
+
+        $this->assertSame(1.0, $service->scoreQuestion($question, 'Jakarta')['score']);
+        $this->assertSame(1.0, $service->scoreQuestion($question, 'DKI Jakarta')['score']);
+        $this->assertSame(0.0, $service->scoreQuestion($question, 'Bandung')['score']);
+    }
+
     public function test_result_mode_defaults_to_average_and_supports_total_points(): void
     {
         $service = app(AttemptScoringService::class);

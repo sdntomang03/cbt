@@ -248,8 +248,9 @@
                                 {{ $studentAns ?? '- Tidak Menjawab -' }}
                             </div>
 
-                            <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-2">Kunci /
-                                Referensi Guru:</p>
+                            <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-2">
+                                {{ $q->manual_grading ? 'Acuan Jawaban Uraian:' : 'Kemungkinan Jawaban Isian Singkat:' }}
+                            </p>
                             <div
                                 class="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-xl border border-emerald-200 border-dashed">
                                 {!! $q->options->first()->option_text ?? '<i>Tidak ada referensi kunci</i>' !!}

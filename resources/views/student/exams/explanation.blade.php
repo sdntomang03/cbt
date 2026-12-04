@@ -47,7 +47,7 @@
                             @elseif($q->type === 'tkp') TKP Berbobot
                             @elseif($q->type === 'true_false' || $q->type === 'true_false_multi') Benar / Salah
                             @elseif($q->type === 'matching') Menjodohkan
-                            @elseif($q->type === 'essay') Isian Singkat
+                            @elseif($q->type === 'essay') {{ $q->manual_grading ? 'Uraian' : 'Isian Singkat' }}
                             @else {{ str_replace('_', ' ', $q->type) }} @endif
                         </span>
                     </div>
@@ -277,7 +277,7 @@
                         <div class="relative pt-6">
                             <span
                                 class="text-[10px] bg-emerald-500 text-white px-4 py-2 rounded-t-xl font-black uppercase tracking-widest absolute top-0 left-0 shadow-sm">
-                                Kunci / Kata Kunci
+                                {{ $q->manual_grading ? 'Acuan Jawaban Uraian' : 'Kemungkinan Jawaban Isian Singkat' }}
                             </span>
                             <div
                                 class="w-full bg-emerald-50 border-2 border-emerald-200 rounded-2xl rounded-tl-none p-5 text-emerald-800 font-bold shadow-sm">

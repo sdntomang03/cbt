@@ -162,7 +162,7 @@ class SoalController extends Controller
     {
         // 1. TAMBAHKAN 'exam_section_id' KE DALAM VALIDASI
         $data = $request->validate([
-            'type' => 'required|in:single_choice,complex_choice,tkp,essay,true_false,matching',
+            'type' => 'required|in:single_choice,complex_choice,tkp,short_answer,essay,true_false,matching',
             'content' => 'required',
             'exam_section_id' => 'required|integer',
             'explanation' => 'nullable',
@@ -184,13 +184,15 @@ class SoalController extends Controller
                 $section = $exam->sections()->findOrFail($data['exam_section_id']);
 
                 // 3. SIMPAN SOAL MELALUI RELASI SEKSI ($section->questions) BUKAN $exam->questions
+                $storedType = $data['type'] === 'short_answer' ? 'essay' : $data['type'];
+                $isManualEssay = $data['type'] === 'essay' && $request->boolean('manual_grading');
                 $question = $section->questions()->create([
                     'user_id' => Auth::id(),
-                    'type' => $data['type'],
+                    'type' => $storedType,
                     'content' => base64_decode($data['content']),
                     'explanation' => base64_decode($data['explanation'] ?? ''),
-                    'manual_grading' => $data['type'] === 'essay' && $request->boolean('manual_grading'),
-                    'max_score' => $data['type'] === 'essay' && $request->boolean('manual_grading')
+                    'manual_grading' => $isManualEssay,
+                    'max_score' => $isManualEssay
                         ? $data['max_score']
                         : 1,
                     'subject_id' => $data['subject_id'] ?? null,
@@ -199,7 +201,7 @@ class SoalController extends Controller
                 ]);
 
                 // 4. Panggil detail saver (menyimpan opsi/matching)
-                $this->saveQuestionDetails($question, $request->options, $data['type']);
+                $this->saveQuestionDetails($question, $request->options, $storedType);
 
                 return response()->json([
                     'status' => 'success',
@@ -234,7 +236,7 @@ class SoalController extends Controller
 
         // 1. TAMBAHKAN 'exam_section_id' KE DALAM VALIDASI
         $data = $request->validate([
-            'type' => 'required|in:single_choice,complex_choice,tkp,essay,true_false,matching',
+            'type' => 'required|in:single_choice,complex_choice,tkp,short_answer,essay,true_false,matching',
             'content' => 'required',
             'exam_section_id' => 'required|integer',
             'explanation' => 'nullable',
@@ -253,13 +255,15 @@ class SoalController extends Controller
 
         return DB::transaction(function () use ($data, $request, $soal, $exam) {
             $exam->sections()->findOrFail($data['exam_section_id']);
+            $storedType = $data['type'] === 'short_answer' ? 'essay' : $data['type'];
+            $isManualEssay = $data['type'] === 'essay' && $request->boolean('manual_grading');
 
             // 2. UPDATE DATA SOAL TERMASUK 'exam_section_id'
             $soal->update([
-                'type' => $data['type'],
+                'type' => $storedType,
                 'content' => base64_decode($data['content']),
-                'manual_grading' => $data['type'] === 'essay' && $request->boolean('manual_grading'),
-                'max_score' => $data['type'] === 'essay' && $request->boolean('manual_grading')
+                'manual_grading' => $isManualEssay,
+                'max_score' => $isManualEssay
                     ? $data['max_score']
                     : 1,
                 'exam_section_id' => $data['exam_section_id'], // <-- PERBARUI RELASI SEKSI JIKA DIUBAH GURU
@@ -273,7 +277,7 @@ class SoalController extends Controller
             $soal->matches()->delete();
 
             // Simpan opsi/matching baru
-            $this->saveQuestionDetails($soal, $request->options, $data['type']);
+            $this->saveQuestionDetails($soal, $request->options, $storedType);
 
             return response()->json(['message' => 'Soal berhasil diperbarui!']);
         });

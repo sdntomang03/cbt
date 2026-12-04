@@ -80,7 +80,7 @@
                                 <label class="flex items-start gap-2 cursor-pointer">
                                     <input type="checkbox" name="tipeSoal" value="essay"
                                         class="mt-1 w-4 h-4 text-indigo-600 rounded">
-                                    <span class="text-sm text-slate-700 font-medium">Isian Singkat / Essay</span>
+                                    <span class="text-sm text-slate-700 font-medium">Isian Singkat</span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer">
                                     <input type="checkbox" name="tipeSoal" value="tkp"
@@ -200,7 +200,7 @@
                 strukturOpsiInstruksi += `- Untuk "type": "true_false", berikan pernyataan sebagai "option_text". Set "is_correct": true jika pernyataan Benar, dan false jika pernyataan Salah.\n`;
             }
             if (selectedTipeSoal.includes("essay")) {
-                strukturOpsiInstruksi += `- Untuk "type": "essay", berikan 1 jawaban pasti pada "option_text" dan set "is_correct": true.\n`;
+                strukturOpsiInstruksi += `- Untuk "type": "essay" (isian singkat), berikan satu jawaban singkat yang pasti pada "option_text" dan set "is_correct": true.\n`;
             }
             if (selectedTipeSoal.includes("tkp")) {
                 strukturOpsiInstruksi += `- Untuk "type": "tkp", buat soal situasional CPNS yang menguji kompetensi perilaku kerja (misalnya pelayanan publik, jejaring kerja, profesionalisme, sosial budaya, TIK, atau anti-radikalisme). Berikan tepat 5 pilihan respons yang masuk akal. Set "is_correct": false pada semua opsi dan berikan "score_weight" berupa bilangan bulat berbeda dari 1 sampai 5 (1 = respons paling tidak efektif, 5 = paling efektif). Jangan mengungkap pilihan terbaik pada teks soal.\n`;

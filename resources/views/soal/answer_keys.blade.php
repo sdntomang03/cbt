@@ -27,7 +27,7 @@
                         'tkp' => 'TKP Berbobot',
                         'true_false' => 'Benar / Salah',
                         'matching' => 'Menjodohkan',
-                        'essay' => 'Isian Singkat',
+                        'essay' => $question->manual_grading ? 'Uraian' : 'Isian Singkat',
                     ];
                 @endphp
                 <section class="answer-key-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
@@ -80,6 +80,15 @@
                                     <p class="text-sm text-amber-700 bg-amber-50 rounded-lg p-3">Soal ini belum memiliki opsi jawaban.</p>
                                 @endforelse
                             </fieldset>
+                        @elseif($question->type === 'essay' && $question->manual_grading)
+                            <div class="rounded-xl border border-violet-100 bg-violet-50 p-4">
+                                <p class="mb-2 text-xs font-black uppercase tracking-wide text-violet-700">Acuan jawaban untuk penilaian manual / AI</p>
+                                @forelse($question->options as $option)
+                                    <div class="prose-custom mb-2 text-sm text-slate-700 last:mb-0">{!! $option->option_text ?: 'Acuan belum diisi.' !!}</div>
+                                @empty
+                                    <p class="text-sm text-slate-500">Acuan belum diisi.</p>
+                                @endforelse
+                            </div>
                         @elseif(in_array($question->type, ['complex_choice', 'essay'], true))
                             <fieldset class="space-y-2">
                                 <legend class="text-xs font-black uppercase tracking-wide text-slate-500 mb-2">

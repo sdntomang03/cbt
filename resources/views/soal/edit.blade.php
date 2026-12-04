@@ -37,7 +37,7 @@
                         </label>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 w-full">
                             <template x-for="t in types" :key="t.id">
-                                <button @click="form.type = t.id; resetOptions()"
+                                <button @click="changeType(t.id)"
                                     class="flex justify-center items-center gap-2 px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all border w-full h-full"
                                     :class="form.type === t.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-white text-slate-500 border-slate-200 hover:bg-indigo-50'">
                                     <i class="fas text-sm" :class="t.icon"></i>
@@ -119,11 +119,12 @@
                     class="bg-white p-4 sm:p-6 md:p-8 rounded-[1.5rem] sm:rounded-[2rem] shadow-sm border border-slate-200 min-h-[350px] flex flex-col w-full">
 
                     <div class="flex flex-wrap gap-4 justify-between items-center mb-6 shrink-0 w-full">
-                        <h4 class="font-black text-lg text-slate-800">Kunci Jawaban</h4>
+                        <h4 class="font-black text-lg text-slate-800"
+                            x-text="form.type === 'essay' ? 'Acuan Jawaban Uraian' : (form.type === 'short_answer' ? 'Kemungkinan Jawaban Isian Singkat' : 'Kunci Jawaban')"></h4>
                         <button @click="addOption()"
                             class="bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 shadow-sm active:scale-95">
                             <i class="fas fa-plus"></i>
-                            <span x-text="form.type === 'essay' ? 'Tambah Variasi' : 'Tambah Baris'"></span>
+                            <span x-text="['essay', 'short_answer'].includes(form.type) ? 'Tambah Variasi Jawaban' : 'Tambah Baris'"></span>
                         </button>
                     </div>
 
@@ -224,35 +225,36 @@
                         </template>
 
                         {{-- Essay / Isian Singkat --}}
-                        <template x-if="form.type === 'essay'">
+                        <template x-if="['essay', 'short_answer'].includes(form.type)">
                             <div class="space-y-4 w-full">
-                                <label class="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
-                                    <input type="checkbox" x-model="form.manual_grading"
-                                        class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                                    <span>
-                                        <span class="block text-sm font-black text-slate-700">Uraian dinilai manual / AI</span>
-                                        <span class="mt-1 block text-xs font-semibold text-slate-500">Jawaban siswa tidak dinilai otomatis dengan kunci. Guru dapat memberi nilai, atau meminta bantuan AI.</span>
-                                    </span>
-                                </label>
-                                <template x-if="form.manual_grading">
-                                    <label class="block max-w-xs">
-                                        <span class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Nilai Maksimal</span>
-                                        <input type="number" x-model.number="form.max_score" min="0.01" max="999999.99"
-                                            step="0.01" required
-                                            class="w-full rounded-xl border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 focus:ring-indigo-500">
-                                    </label>
-                                </template>
-                                <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div>
-                                        <p class="text-sm font-black text-slate-700">Acuan Jawaban</p>
-                                        <p class="mt-1 text-xs font-semibold text-slate-500">Tulis atau edit acuan secara manual di bawah, atau buat draf dengan AI.</p>
+                                <template x-if="form.type === 'essay'">
+                                    <div class="space-y-4">
+                                        <label class="block max-w-xs">
+                                            <span class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Nilai Maksimal</span>
+                                            <input type="number" x-model.number="form.max_score" min="0.01" max="999999.99"
+                                                step="0.01" required
+                                                class="w-full rounded-xl border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 focus:ring-indigo-500">
+                                        </label>
+                                        <p class="text-xs font-semibold text-slate-500">Jawaban panjang dinilai berdasarkan pemahaman terhadap soal, secara manual oleh guru atau dengan AI.</p>
+                                        <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                                            <div>
+                                                <p class="text-sm font-black text-slate-700">Acuan Jawaban Uraian</p>
+                                                <p class="mt-1 text-xs font-semibold text-slate-500">Tulis atau edit acuan secara manual di bawah, atau buat draf dengan AI.</p>
+                                            </div>
+                                            <button type="button" @click="generateEssayReference()" :disabled="isGeneratingReference"
+                                                class="shrink-0 rounded-lg bg-violet-600 px-4 py-2.5 text-xs font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60">
+                                                <i class="fas fa-robot mr-1" :class="isGeneratingReference ? 'fa-spin' : ''"></i>
+                                                <span x-text="isGeneratingReference ? 'Membuat acuan...' : 'Buat dengan AI'"></span>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <button type="button" @click="generateEssayReference()" :disabled="isGeneratingReference"
-                                        class="shrink-0 rounded-lg bg-violet-600 px-4 py-2.5 text-xs font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60">
-                                        <i class="fas fa-robot mr-1" :class="isGeneratingReference ? 'fa-spin' : ''"></i>
-                                        <span x-text="isGeneratingReference ? 'Membuat acuan...' : 'Buat dengan AI'"></span>
-                                    </button>
-                                </div>
+                                </template>
+                                <template x-if="form.type === 'short_answer'">
+                                    <div class="rounded-xl border border-sky-100 bg-sky-50 p-4">
+                                        <p class="text-sm font-black text-slate-700">Kemungkinan Jawaban Isian Singkat</p>
+                                        <p class="mt-1 text-xs font-semibold text-slate-600">Tambahkan semua variasi jawaban yang diterima. Sistem mencocokkan jawaban siswa dengan daftar ini.</p>
+                                    </div>
+                                </template>
                                 <template x-for="(opt, index) in form.options" :key="index">
                                     <div
                                         class="flex items-start gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl transition-all hover:border-indigo-300 w-full">
