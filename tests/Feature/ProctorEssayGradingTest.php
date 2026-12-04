@@ -128,6 +128,82 @@ class ProctorEssayGradingTest extends TestCase
         ]);
     }
 
+    public function test_manual_grading_can_save_scores_for_all_answers_in_one_request(): void
+    {
+        $completedStudent = User::factory()->create();
+        $completedAttempt = $this->createAttempt($completedStudent, 'completed');
+        $completedAnswer = $this->createAnswer($completedAttempt, 'Jawaban siswa satu');
+
+        $ongoingStudent = User::factory()->create();
+        $ongoingAttempt = $this->createAttempt($ongoingStudent, 'ongoing');
+        $ongoingAnswer = $this->createAnswer($ongoingAttempt, 'Jawaban siswa dua');
+
+        $this->actingAs($this->grader)
+            ->postJson(route('proctor.sessions.manual-grading.grade-all', [$this->examSession, $this->question]), [
+                'answers' => [
+                    $completedAnswer->id => ['score' => 4, 'feedback' => 'Bagus.'],
+                    $ongoingAnswer->id => ['score' => 2.5, 'feedback' => 'Cukup.'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('graded_count', 2)
+            ->assertJsonPath('grades.0.score', 4)
+            ->assertJsonPath('grades.1.score', 2.5);
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $completedAnswer->id,
+            'score' => 4,
+            'grading_method' => 'manual',
+            'grading_feedback' => 'Bagus.',
+            'graded_by' => $this->grader->id,
+        ]);
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $ongoingAnswer->id,
+            'score' => 2.5,
+            'grading_method' => 'manual',
+            'grading_feedback' => 'Cukup.',
+        ]);
+        $this->assertDatabaseHas('exam_attempts', [
+            'id' => $completedAttempt->id,
+            'raw_score' => 4,
+            'final_score' => 80,
+        ]);
+    }
+
+    public function test_manual_bulk_grading_rejects_answers_outside_the_selected_question_or_session(): void
+    {
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'ongoing');
+        $otherQuestion = Question::create([
+            'exam_section_id' => $this->question->exam_section_id,
+            'user_id' => $this->grader->id,
+            'type' => 'essay',
+            'content' => 'Soal lain.',
+            'manual_grading' => true,
+            'max_score' => 5,
+        ]);
+        $answer = StudentAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'question_id' => $otherQuestion->id,
+            'answer' => 'Jawaban lain.',
+        ]);
+
+        $this->actingAs($this->grader)
+            ->postJson(route('proctor.sessions.manual-grading.grade-all', [$this->examSession, $this->question]), [
+                'answers' => [
+                    $answer->id => ['score' => 4, 'feedback' => null],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('answers');
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'graded_at' => null,
+        ]);
+    }
+
     public function test_manual_grade_rejects_scores_above_the_question_maximum(): void
     {
         $student = User::factory()->create();
@@ -196,7 +272,8 @@ class ProctorEssayGradingTest extends TestCase
             ->assertSee('Peserta Dua')
             ->assertSee('Jakarta')
             ->assertSee('Bandung')
-            ->assertSee('Simpan Nilai');
+            ->assertSee('Simpan Koreksi Semua Siswa')
+            ->assertSee('Nilai Jawaban Belum Dinilai dengan AI');
     }
 
     public function test_manual_correction_can_override_a_short_answer_score(): void
@@ -351,6 +428,73 @@ class ProctorEssayGradingTest extends TestCase
                 && ! array_key_exists('student_id', $payload['responses'][0])
                 && ! array_key_exists('student_name', $payload['responses'][0]);
         });
+    }
+
+    public function test_question_page_ai_grades_all_ungraded_answers_for_that_question_only(): void
+    {
+        config(['services.deepseek.key' => 'test-key']);
+        Http::fake([
+            'https://api.deepseek.com/chat/completions' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'grades' => [
+                                ['index' => 0, 'score' => 3, 'feedback' => 'Penjelasan cukup.'],
+                                ['index' => 1, 'score' => 4, 'feedback' => 'Penjelasan baik.'],
+                            ],
+                        ]),
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $firstStudent = User::factory()->create();
+        $firstAttempt = $this->createAttempt($firstStudent, 'completed');
+        $firstAnswer = $this->createAnswer($firstAttempt, 'Jawaban satu');
+        $secondStudent = User::factory()->create();
+        $secondAttempt = $this->createAttempt($secondStudent, 'ongoing');
+        $secondAnswer = $this->createAnswer($secondAttempt, 'Jawaban dua');
+
+        $otherQuestion = Question::create([
+            'exam_section_id' => $this->question->exam_section_id,
+            'user_id' => $this->grader->id,
+            'type' => 'essay',
+            'content' => 'Soal lain.',
+            'manual_grading' => true,
+            'max_score' => 5,
+        ]);
+        $otherAnswer = StudentAnswer::create([
+            'exam_attempt_id' => $firstAttempt->id,
+            'question_id' => $otherQuestion->id,
+            'answer' => 'Jawaban untuk soal lain.',
+        ]);
+
+        $this->actingAs($this->grader)
+            ->postJson(route('proctor.sessions.manual-grading.grade-ai', [$this->examSession, $this->question]))
+            ->assertOk()
+            ->assertJsonPath('graded_count', 2)
+            ->assertJsonPath('grades.0.answer_id', $firstAnswer->id)
+            ->assertJsonPath('grades.1.answer_id', $secondAnswer->id);
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $firstAnswer->id,
+            'score' => 3,
+            'grading_method' => 'ai',
+        ]);
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $secondAnswer->id,
+            'score' => 4,
+            'grading_method' => 'ai',
+        ]);
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $otherAnswer->id,
+            'graded_at' => null,
+        ]);
+        $this->assertDatabaseHas('exam_attempts', [
+            'id' => $firstAttempt->id,
+            'raw_score' => 3,
+            'final_score' => 30,
+        ]);
     }
 
     public function test_ai_grading_surfaces_service_failures_without_changing_answers(): void

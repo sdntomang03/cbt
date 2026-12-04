@@ -208,6 +208,10 @@ Route::middleware(['auth', 'role:admin|operator|guru'])
             ->name('sessions.manual-grading.index');
         Route::get('/sessions/{exam_session}/manual-grading/{question}', [ProctorEssayGradingController::class, 'manualQuestion'])
             ->name('sessions.manual-grading.question');
+        Route::post('/sessions/{exam_session}/manual-grading/{question}/grade-all', [ProctorEssayGradingController::class, 'gradeAllManual'])
+            ->name('sessions.manual-grading.grade-all');
+        Route::post('/sessions/{exam_session}/manual-grading/{question}/grade-ai', [ProctorEssayGradingController::class, 'gradeQuestionWithAi'])
+            ->name('sessions.manual-grading.grade-ai');
         Route::post('/sessions/{exam_session}/answers/{answerId}/grade', [ProctorEssayGradingController::class, 'grade'])
             ->name('sessions.answers.grade');
         Route::post('/sessions/{exam_session}/grade-essays-ai', [ProctorEssayGradingController::class, 'gradeAllWithAi'])
