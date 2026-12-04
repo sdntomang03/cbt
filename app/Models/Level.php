@@ -10,7 +10,7 @@ class Level extends Model
 {
     use BelongsToSchool, HasFactory;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'school_id'];
 
     /**
      * Relasi: Satu Tingkat bisa memiliki banyak Soal

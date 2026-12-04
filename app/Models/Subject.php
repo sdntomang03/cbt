@@ -10,7 +10,7 @@ class Subject extends Model
 {
     use BelongsToSchool, HasFactory;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'school_id'];
 
     /**
      * Relasi: Satu Mapel bisa memiliki banyak Soal

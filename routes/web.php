@@ -5,12 +5,14 @@ use App\Http\Controllers\Admin\ClassroomController;
 use App\Http\Controllers\Admin\DashboardController; // <-- Pastikan ini di-import
 use App\Http\Controllers\Admin\ExamSessionController;
 use App\Http\Controllers\Admin\ItemAnalysisController;
+use App\Http\Controllers\Admin\LevelController;
 use App\Http\Controllers\Admin\MathExamController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RegistrationSettingController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\ScoringProfileController;
+use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ImageUploadController;
@@ -86,6 +88,10 @@ Route::middleware(['auth', 'role:admin|operator|guru'])
             Route::resource('schools', SchoolController::class)->except(['create', 'show', 'edit']);
             Route::get('schools/{school}/details', [SchoolController::class, 'showDetails'])->name('schools.details');
             Route::resource('academic-years', AcademicYearController::class)
+                ->only(['index', 'store', 'update', 'destroy']);
+            Route::resource('subjects', SubjectController::class)
+                ->only(['index', 'store', 'update', 'destroy']);
+            Route::resource('levels', LevelController::class)
                 ->only(['index', 'store', 'update', 'destroy']);
 
             // Pengaturan Registrasi

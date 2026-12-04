@@ -45,6 +45,16 @@
         <i class="fas fa-calendar-alt w-6 text-center text-lg"></i>
         <span>Tahun Pelajaran</span>
     </a>
+    <a href="{{ route('admin.subjects.index') }}"
+        class="{{ $navClass }} {{ request()->routeIs('admin.subjects.*') ? $activeClass : $inactiveClass }}">
+        <i class="fas fa-book-open w-6 text-center text-lg"></i>
+        <span>Mata Pelajaran</span>
+    </a>
+    <a href="{{ route('admin.levels.index') }}"
+        class="{{ $navClass }} {{ request()->routeIs('admin.levels.*') ? $activeClass : $inactiveClass }}">
+        <i class="fas fa-layer-group w-6 text-center text-lg"></i>
+        <span>Tingkat / Kelas</span>
+    </a>
     @endcan
 
     @can('view users')
