@@ -373,8 +373,11 @@ class ExamController extends Controller
      */
     public function create()
     {
-        $schoolId = Auth::user()->school_id;
-        $examTypes = ExamType::where('school_id', $schoolId)->get();
+        $user = Auth::user();
+        $schoolId = $user->school_id;
+        $examTypes = ExamType::when(! $user->hasRole('admin'), fn ($query) => $query->where('school_id', $schoolId))
+            ->orderBy('name')
+            ->get();
         $levels = Level::where('school_id', $schoolId)->get();
         $subjects = Subject::where('school_id', $schoolId)->get();
 
@@ -405,8 +408,11 @@ class ExamController extends Controller
             ]);
         }
 
-        $schoolId = Auth::user()->school_id;
-        $examTypes = ExamType::where('school_id', $schoolId)->get();
+        $user = Auth::user();
+        $schoolId = $user->school_id;
+        $examTypes = ExamType::when(! $user->hasRole('admin'), fn ($query) => $query->where('school_id', $schoolId))
+            ->orderBy('name')
+            ->get();
         $levels = Level::where('school_id', $schoolId)->get();
         $subjects = Subject::where('school_id', $schoolId)->get();
         $scoringProfiles = ScoringProfile::where('school_id', $schoolId)
