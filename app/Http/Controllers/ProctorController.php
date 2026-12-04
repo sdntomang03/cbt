@@ -85,6 +85,46 @@ class ProctorController extends Controller
             ->orderBy('name', 'asc')
             ->get();
 
+        $questions = $examSession->exam->sections()
+            ->with(['questions' => fn ($query) => $query
+                ->select(['questions.id', 'questions.exam_section_id', 'questions.content'])
+                ->orderBy('questions.id')])
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get()
+            ->flatMap(fn ($section) => $section->questions)
+            ->values();
+        $questionNumbers = $questions->mapWithKeys(
+            fn ($question, $index) => [$question->id => $index + 1]
+        );
+        $attempts = ExamAttempt::with(['answers:exam_attempt_id,question_id,answer'])
+            ->where('exam_session_id', $examSession->id)
+            ->get()
+            ->keyBy('user_id');
+
+        $students->each(function ($student) use ($attempts, $questions, $questionNumbers) {
+            $answeredIds = ($attempts->get($student->id)?->answers ?? collect())
+                ->filter(fn ($answer) => $answer->answer !== null && $answer->answer !== '' && $answer->answer !== [])
+                ->pluck('question_id')
+                ->flip();
+
+            $answeredQuestions = $questions
+                ->filter(fn ($question) => $answeredIds->has($question->id))
+                ->values()
+                ->map(fn ($question) => [
+                    'id' => $question->id,
+                    'number' => $questionNumbers->get($question->id),
+                    'content' => Str::limit(
+                        trim(html_entity_decode(strip_tags($question->content), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+                        180
+                    ),
+                ]);
+
+            $student->setAttribute('answered_question_count', $answeredQuestions->count());
+            $student->setAttribute('total_questions', $questions->count());
+            $student->setAttribute('answered_questions', $answeredQuestions);
+        });
+
         // 3. LOGIKA LIVE UPDATE (AJAX)
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([

@@ -149,6 +149,7 @@
                                 <th class="p-4 pl-6 w-16 text-center">No</th>
                                 <th class="p-4">Nama Peserta & Sekolah</th>
                                 <th class="p-4">Status</th>
+                                <th class="p-4 text-center">Soal Dikerjakan</th>
                                 <th class="p-4 text-center">Pelanggaran</th>
                                 <th class="p-4 text-center">Skor Akhir</th>
                                 <th class="p-4 pr-6 text-right">Aksi</th>
@@ -156,7 +157,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm font-bold text-slate-700 relative">
                             <tr x-show="filteredStudents.length === 0" x-cloak>
-                                <td colspan="6" class="p-10 text-center text-slate-400">
+                                <td colspan="7" class="p-10 text-center text-slate-400">
                                     <i class="fas fa-inbox text-3xl mb-3 opacity-30"></i>
                                     <p>Tidak ada siswa yang sesuai dengan filter.</p>
                                 </td>
@@ -204,6 +205,32 @@
                                             class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-100 text-emerald-600 rounded-lg text-[10px] font-black uppercase">
                                             <i class="fas fa-check-double"></i> Selesai
                                         </span>
+                                    </td>
+                                    <td class="p-4 text-center align-top">
+                                        <button type="button"
+                                            @click="expandedStudentId = expandedStudentId === student.id ? null : student.id"
+                                            class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-black whitespace-nowrap">
+                                            <span
+                                                x-text="`${student.answered_question_count ?? 0}/${student.total_questions ?? 0} soal`"></span>
+                                            <i class="fas fa-chevron-down text-[9px] transition-transform"
+                                                :class="expandedStudentId === student.id ? 'rotate-180' : ''"></i>
+                                        </button>
+                                        <div x-show="expandedStudentId === student.id" x-cloak
+                                            class="mt-2 mx-auto w-64 max-h-56 overflow-y-auto custom-scrollbar rounded-xl border border-slate-200 bg-white p-2 text-left shadow-lg">
+                                            <p x-show="!student.answered_questions || student.answered_questions.length === 0"
+                                                class="p-2 text-xs font-semibold text-slate-400">
+                                                Belum ada soal yang dijawab.
+                                            </p>
+                                            <template x-for="question in student.answered_questions || []"
+                                                :key="question.id">
+                                                <div class="border-b border-slate-100 p-2 last:border-0">
+                                                    <p class="text-[10px] font-black uppercase text-indigo-500"
+                                                        x-text="`Soal ${question.number}`"></p>
+                                                    <p class="mt-1 whitespace-normal break-words text-xs font-semibold leading-relaxed text-slate-600"
+                                                        x-text="question.content"></p>
+                                                </div>
+                                            </template>
+                                        </div>
                                     </td>
                                     <td class="p-4 text-center">
                                         <span
@@ -299,6 +326,7 @@
                 interval: null,
                 jsonModalOpen: false,
                 jsonText: '[]',
+                expandedStudentId: null,
 
                 init() {
                     this.startInterval();

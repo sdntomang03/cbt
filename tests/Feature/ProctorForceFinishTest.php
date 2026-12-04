@@ -105,6 +105,43 @@ class ProctorForceFinishTest extends TestCase
             ->assertSee('100.00');
     }
 
+    public function test_monitor_shows_questions_with_nonempty_saved_answers_for_each_student(): void
+    {
+        $student = User::factory()->create(['school_id' => $this->admin->school_id]);
+        $attempt = $this->createAttempt($student, 'ongoing');
+        $examSection = ExamSection::where('exam_id', $this->examSession->exam_id)->firstOrFail();
+        $unansweredQuestion = Question::create([
+            'exam_section_id' => $examSection->id,
+            'user_id' => $this->admin->id,
+            'type' => 'essay',
+            'content' => 'Soal yang belum dijawab',
+        ]);
+
+        StudentAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'question_id' => $this->correctOption->question_id,
+            'answer' => $this->correctOption->id,
+        ]);
+        StudentAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'question_id' => $unansweredQuestion->id,
+            'answer' => null,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('proctor.monitor', $this->examSession))
+            ->assertOk()
+            ->assertSee('Soal Dikerjakan');
+
+        $this->actingAs($this->admin)
+            ->getJson(route('proctor.monitor', $this->examSession))
+            ->assertOk()
+            ->assertJsonPath('students.0.answered_question_count', 1)
+            ->assertJsonPath('students.0.total_questions', 2)
+            ->assertJsonPath('students.0.answered_questions.0.number', 1)
+            ->assertJsonPath('students.0.answered_questions.0.content', 'Pertanyaan tes');
+    }
+
     public function test_admin_can_force_finish_all_unfinished_participants_without_changing_completed_scores(): void
     {
         $ongoingStudent = User::factory()->create();
