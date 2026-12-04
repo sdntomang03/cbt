@@ -311,7 +311,9 @@ class ExamController extends Controller
 
     public function destroy(Exam $exam)
     {
-        if ($exam->teacher_id !== Auth::id()) {
+        $user = Auth::user();
+
+        if (! $user->hasRole('admin') && (int) $exam->teacher_id !== (int) $user->id) {
             abort(403);
         }
 

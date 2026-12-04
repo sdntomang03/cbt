@@ -162,7 +162,7 @@
                             <td class="px-6 py-4 text-right">
                                 <div class="flex justify-end gap-2">
                                     @can('manage questions')
-                                    @if($exam->teacher_id === auth()->id() || auth()->user()->hasRole('admin'))
+                                    @if((int) $exam->teacher_id === (int) auth()->id() || auth()->user()->hasRole('admin'))
                                     <button type="button"
                                         @click="$store.inviteModule.open('{{ route('admin.exams.sync-invites', $exam) }}', '{{ addslashes($exam->title) }}', {{ $exam->invitedTeachers->pluck('id')->toJson() }})"
                                         class="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition"
@@ -186,15 +186,17 @@
                                         title="Analisis">
                                         <i class="fas fa-chart-pie"></i>
                                     </a>
-                                    <form action="{{ route('admin.exams.destroy', $exam) }}" method="POST"
-                                        onsubmit="return confirm('Hapus ujian ini beserta seluruh soalnya?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit"
-                                            class="p-2 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-600 hover:text-white transition"
-                                            title="Hapus">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </form>
+                                    @if($exam->teacher_id === auth()->id() || auth()->user()->hasRole('admin'))
+                                        <form action="{{ route('admin.exams.destroy', $exam) }}" method="POST"
+                                            onsubmit="return confirm('Hapus ujian ini beserta seluruh soalnya?')">
+                                            @csrf @method('DELETE')
+                                            <button type="submit"
+                                                class="p-2 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-600 hover:text-white transition"
+                                                title="Hapus">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
