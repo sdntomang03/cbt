@@ -1,0 +1,277 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Exam;
+use App\Models\ExamAttempt;
+use App\Models\ExamSection;
+use App\Models\ExamSession;
+use App\Models\Level;
+use App\Models\Question;
+use App\Models\QuestionOption;
+use App\Models\School;
+use App\Models\Section;
+use App\Models\StudentAnswer;
+use App\Models\Subject;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+use App\Services\AttemptScoringService;
+
+class ProctorEssayGradingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $grader;
+
+    private ExamSession $examSession;
+
+    private Question $question;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $school = School::create(['name' => 'Sekolah Essay Test']);
+        $this->grader = User::factory()->create(['school_id' => $school->id]);
+        $this->grader->assignRole(Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']));
+
+        $exam = Exam::create([
+            'school_id' => $school->id,
+            'teacher_id' => $this->grader->id,
+            'level_id' => Level::create(['name' => 'Kelas Essay'])->id,
+            'subject_id' => Subject::create(['name' => 'Mapel Essay'])->id,
+            'title' => 'Ujian Essay',
+            'slug' => 'ujian-essay',
+            'status' => 'published',
+        ]);
+        $this->examSession = ExamSession::create([
+            'school_id' => $school->id,
+            'exam_id' => $exam->id,
+            'session_name' => 'Sesi Essay',
+            'start_time' => now()->subHour(),
+            'end_time' => now()->addHour(),
+        ]);
+
+        $section = Section::create(['name' => 'Essay', 'abbreviation' => 'ES']);
+        $examSection = ExamSection::create([
+            'exam_id' => $exam->id,
+            'section_id' => $section->id,
+            'order' => 1,
+        ]);
+        $this->question = Question::create([
+            'exam_section_id' => $examSection->id,
+            'user_id' => $this->grader->id,
+            'type' => 'essay',
+            'content' => 'Jelaskan konsep pengujian.',
+            'manual_grading' => true,
+            'max_score' => 5,
+        ]);
+        QuestionOption::create([
+            'question_id' => $this->question->id,
+            'option_text' => 'Referensi konsep',
+            'is_correct' => true,
+        ]);
+    }
+
+    public function test_teacher_can_manually_grade_and_recalculate_a_completed_attempt(): void
+    {
+        $student = User::factory()->create(['school_id' => $this->grader->school_id]);
+        $attempt = $this->createAttempt($student, 'completed');
+        $answer = $this->createAnswer($attempt, 'Penjelasan siswa');
+
+        $response = $this->actingAs($this->grader)->post(
+            route('proctor.sessions.answers.grade', [$this->examSession, $answer->id]),
+            ['score' => 3.5, 'feedback' => 'Penjelasan cukup lengkap.']
+        );
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 3.5,
+            'grading_method' => 'manual',
+            'grading_feedback' => 'Penjelasan cukup lengkap.',
+            'graded_by' => $this->grader->id,
+        ]);
+        $this->assertNotNull($answer->fresh()->graded_at);
+        $this->assertDatabaseHas('exam_attempts', [
+            'id' => $attempt->id,
+            'raw_score' => 3.5,
+            'final_score' => 70,
+        ]);
+    }
+
+    public function test_manual_grade_rejects_scores_above_the_question_maximum(): void
+    {
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'completed');
+        $answer = $this->createAnswer($attempt, 'Jawaban siswa');
+
+        $this->actingAs($this->grader)
+            ->from(route('proctor.monitor', $this->examSession))
+            ->post(route('proctor.sessions.answers.grade', [$this->examSession, $answer->id]), [
+                'score' => 5.01,
+            ])
+            ->assertSessionHasErrors('score');
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 0,
+            'graded_at' => null,
+        ]);
+    }
+
+    public function test_ungraded_manual_essay_does_not_keep_an_old_automatic_score(): void
+    {
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'ongoing');
+        $answer = $this->createAnswer($attempt, 'Jawaban siswa');
+        $answer->update(['score' => 4]);
+
+        app(AttemptScoringService::class)->scoreAttempt($attempt);
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 0,
+            'graded_at' => null,
+        ]);
+        $this->assertDatabaseHas('exam_attempts', [
+            'id' => $attempt->id,
+            'raw_score' => 0,
+            'final_score' => 0,
+        ]);
+    }
+
+    public function test_student_analysis_shows_manual_grade_form_and_maximum_score(): void
+    {
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'completed');
+        $this->createAnswer($attempt, 'Jawaban siswa');
+
+        $this->actingAs($this->grader)
+            ->get(route('proctor.sessions.student-analysis', [$this->examSession, $student]))
+            ->assertOk()
+            ->assertSee('Simpan Nilai Manual')
+            ->assertSee('Nilai (maks. 5.00)')
+            ->assertSee('Jawaban siswa');
+    }
+
+    public function test_monitor_offers_ai_grading_with_a_privacy_confirmation(): void
+    {
+        config(['services.deepseek.key' => 'test-key']);
+
+        $this->actingAs($this->grader)
+            ->get(route('proctor.monitor', $this->examSession))
+            ->assertOk()
+            ->assertSee('Koreksi Uraian AI')
+            ->assertSee('Teks soal dan jawaban siswa yang belum dinilai akan dikirim ke DeepSeek AI tanpa nama siswa.');
+    }
+
+    public function test_ai_grading_only_grades_ungraded_answers_and_recalculates_scores(): void
+    {
+        config(['services.deepseek.key' => 'test-key']);
+        Http::fake([
+            'https://api.deepseek.com/chat/completions' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'grades' => [
+                                ['index' => 0, 'score' => 4, 'feedback' => 'Penjelasan sudah baik.'],
+                            ],
+                        ]),
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $alreadyGradedStudent = User::factory()->create();
+        $alreadyGradedAttempt = $this->createAttempt($alreadyGradedStudent, 'completed');
+        $alreadyGradedAnswer = $this->createAnswer($alreadyGradedAttempt, 'Nilai manual');
+        $alreadyGradedAnswer->update([
+            'score' => 2,
+            'grading_method' => 'manual',
+            'graded_by' => $this->grader->id,
+            'graded_at' => now(),
+        ]);
+
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'completed');
+        $answer = $this->createAnswer($attempt, 'Jawaban untuk AI');
+
+        $response = $this->actingAs($this->grader)->postJson(
+            route('proctor.sessions.grade-essays-ai', $this->examSession)
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('graded_count', 1);
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 4,
+            'grading_method' => 'ai',
+            'grading_feedback' => 'Penjelasan sudah baik.',
+        ]);
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $alreadyGradedAnswer->id,
+            'score' => 2,
+            'grading_method' => 'manual',
+        ]);
+        $this->assertDatabaseHas('exam_attempts', [
+            'id' => $attempt->id,
+            'raw_score' => 4,
+            'final_score' => 80,
+        ]);
+
+        Http::assertSent(function (ClientRequest $request): bool {
+            $payload = json_decode($request->data()['messages'][1]['content'], true);
+
+            return count($payload['responses']) === 1
+                && $payload['responses'][0]['answer'] === 'Jawaban untuk AI'
+                && ! array_key_exists('student_id', $payload['responses'][0])
+                && ! array_key_exists('student_name', $payload['responses'][0]);
+        });
+    }
+
+    public function test_ai_grading_surfaces_service_failures_without_changing_answers(): void
+    {
+        config(['services.deepseek.key' => 'test-key']);
+        Http::fake([
+            'https://api.deepseek.com/chat/completions' => Http::response(['error' => 'unavailable'], 503),
+        ]);
+
+        $student = User::factory()->create();
+        $attempt = $this->createAttempt($student, 'completed');
+        $answer = $this->createAnswer($attempt, 'Jawaban siswa');
+
+        $this->actingAs($this->grader)->postJson(
+            route('proctor.sessions.grade-essays-ai', $this->examSession)
+        )->assertStatus(502)
+            ->assertJsonPath('message', 'Layanan AI gagal mengoreksi jawaban uraian.');
+
+        $this->assertDatabaseHas('student_answers', [
+            'id' => $answer->id,
+            'score' => 0,
+            'graded_at' => null,
+        ]);
+    }
+
+    private function createAttempt(User $student, string $status): ExamAttempt
+    {
+        return ExamAttempt::create([
+            'exam_session_id' => $this->examSession->id,
+            'user_id' => $student->id,
+            'status' => $status,
+        ]);
+    }
+
+    private function createAnswer(ExamAttempt $attempt, string $text): StudentAnswer
+    {
+        return StudentAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'question_id' => $this->question->id,
+            'answer' => $text,
+        ]);
+    }
+}

@@ -35,7 +35,8 @@ class AttemptScoringService
         foreach ($questions as $question) {
             $profile = $question->section?->scoringProfile;
             $answer = $answers->get($question->id);
-            $result = $this->scoreQuestion($question, $answer?->answer, $profile);
+            $gradedScore = $answer?->graded_at ? (float) $answer->score : null;
+            $result = $this->scoreQuestion($question, $answer?->answer, $profile, $gradedScore);
 
             if ($answer) {
                 $answer->update(['score' => $result['score']]);
@@ -90,10 +91,12 @@ class AttemptScoringService
                 $profile = $section->scoringProfile;
 
                 foreach ($sectionQuestions as $question) {
+                    $answer = $answers->get($question->id);
                     $result = $this->scoreQuestion(
                         $question,
-                        $answers->get($question->id)?->answer,
-                        $profile
+                        $answer?->answer,
+                        $profile,
+                        $answer?->graded_at ? (float) $answer->score : null
                     );
                     $earned += $result['score'];
                     $maximum += $result['maximum'];
@@ -145,12 +148,26 @@ class AttemptScoringService
         ];
     }
 
-    public function scoreQuestion(Question $question, mixed $answer, ?ScoringProfile $profile = null): array
+    public function scoreQuestion(
+        Question $question,
+        mixed $answer,
+        ?ScoringProfile $profile = null,
+        ?float $gradedScore = null
+    ): array
     {
         $rules = $profile?->rules ?? [];
         $weighted = $this->isWeightedProfile($profile) || $question->type === 'tkp';
         $answer = $this->normaliseAnswer($answer);
         $empty = $answer === null || $answer === '' || $answer === [];
+
+        if ($question->type === 'essay' && $question->manual_grading) {
+            $maximum = max(0, (float) $question->max_score);
+
+            return [
+                'score' => $empty ? 0.0 : min($maximum, max(0.0, (float) ($gradedScore ?? 0))),
+                'maximum' => $maximum,
+            ];
+        }
 
         if ($weighted && in_array($question->type, ['single_choice', 'tkp'], true)) {
             $maximum = (float) $question->options->max(fn ($option) => (float) ($option->score_weight ?? 0));
@@ -205,8 +222,28 @@ class AttemptScoringService
                     continue;
                 }
 
-                $questionScore = $this->scoreQuestion($question, $normalised, $profile);
+                $answerRecord = $answers->get($question->id);
+                if ($question->type === 'essay' && $question->manual_grading && ! $answerRecord?->graded_at) {
+                    continue;
+                }
+
+                $questionScore = $this->scoreQuestion(
+                    $question,
+                    $normalised,
+                    $profile,
+                    $answerRecord?->graded_at ? (float) $answerRecord->score : null
+                );
                 $isWeighted = $this->isWeightedProfile($profile) || $question->type === 'tkp';
+
+                if ($question->type === 'essay' && $question->manual_grading) {
+                    if ((float) $questionScore['score'] >= (float) $questionScore['maximum']) {
+                        $benar++;
+                    } else {
+                        $salah++;
+                    }
+
+                    continue;
+                }
 
                 if ($isWeighted) {
                     if ((float) ($questionScore['score'] ?? 0) > 0) {

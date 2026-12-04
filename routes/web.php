@@ -21,6 +21,7 @@ use App\Http\Controllers\KawanHitungController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OfflineDatabaseController;
 use App\Http\Controllers\ProctorController;
+use App\Http\Controllers\ProctorEssayGradingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicExamController;
 use App\Http\Controllers\SitemapController;
@@ -142,6 +143,8 @@ Route::middleware(['auth', 'role:admin|operator|guru'])
             ->name('exams.soal.ai_generator');
         Route::post('/exams/{exam}/soal/ai-generate', [SoalController::class, 'aiGenerate'])
             ->name('exams.soal.ai_generate');
+        Route::post('/exams/{exam}/soal/generate-reference', [SoalController::class, 'generateEssayReference'])
+            ->name('exams.soal.generate-reference');
 
         // Memproses hasil JSON dari AI dan melemparkannya ke halaman Preview
         Route::post('/exams/{exam}/soal/ai-preview', [SoalController::class, 'aiPreview'])
@@ -201,6 +204,10 @@ Route::middleware(['auth', 'role:admin|operator|guru'])
         Route::post('/sessions/{exam_session}/reset/{student}', [ProctorController::class, 'reset'])->name('reset');
         Route::get('/sessions/{exam_session}/export-analysis', [ProctorController::class, 'exportAnalysis'])->name('sessions.export-analysis');
         Route::get('/sessions/{exam_session}/export-json', [ProctorController::class, 'exportJson'])->name('sessions.export-json');
+        Route::post('/sessions/{exam_session}/answers/{answerId}/grade', [ProctorEssayGradingController::class, 'grade'])
+            ->name('sessions.answers.grade');
+        Route::post('/sessions/{exam_session}/grade-essays-ai', [ProctorEssayGradingController::class, 'gradeAllWithAi'])
+            ->name('sessions.grade-essays-ai');
         Route::get('/sessions/{examSession}/analysis/{student}', [ProctorController::class, 'showStudentAnalysis'])
             ->name('sessions.student-analysis');
     });

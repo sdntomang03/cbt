@@ -119,6 +119,22 @@
                             <span>Analisis</span>
                         </a>
 
+                        @if($hasManualEssayQuestions)
+                            @if(config('services.deepseek.key'))
+                            <button @click="gradeEssaysWithAi" :disabled="isAiGrading"
+                                class="bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white shadow-md shadow-violet-200/50 px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 w-full sm:w-auto">
+                                <i class="fas fa-robot text-[10px]" :class="isAiGrading ? 'fa-spin' : ''"></i>
+                                <span x-text="isAiGrading ? 'Mengoreksi...' : 'Koreksi Uraian AI'"></span>
+                            </button>
+                            @else
+                            <button disabled title="DEEPSEEK_API_KEY belum dikonfigurasi."
+                                class="bg-slate-300 text-white px-3.5 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap w-full sm:w-auto">
+                                <i class="fas fa-robot text-[10px]"></i>
+                                <span>AI belum dikonfigurasi</span>
+                            </button>
+                            @endif
+                        @endif
+
                         <a href="{{ route('admin.analysis.show', [$examSession->exam, $examSession]) }}"
                             class="bg-purple-700 hover:bg-purple-800 text-white shadow-md shadow-purple-200/50 px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 w-full sm:w-auto">
                             <i class="fas fa-chart-bar text-[10px]"></i>
@@ -326,6 +342,7 @@
                 interval: null,
                 jsonModalOpen: false,
                 jsonText: '[]',
+                isAiGrading: false,
                 expandedStudentId: null,
 
                 init() {
@@ -377,6 +394,35 @@
                         });
                     }).catch(() => {
                         Swal.fire('Gagal', 'Browser tidak mengizinkan penyalinan otomatis.', 'error');
+                    });
+                },
+
+                gradeEssaysWithAi() {
+                    Swal.fire({
+                        title: 'Koreksi semua jawaban uraian?',
+                        text: 'Teks soal dan jawaban siswa yang belum dinilai akan dikirim ke DeepSeek AI tanpa nama siswa. Nilai AI dapat ditinjau dan diubah guru setelahnya.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Kirim untuk dikoreksi',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#7c3aed'
+                    }).then(result => {
+                        if (!result.isConfirmed) return;
+
+                        this.isAiGrading = true;
+                        axios.post(`/proctor/sessions/{{ $examSession->id }}/grade-essays-ai`, {}, {
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json'
+                            }
+                        }).then(res => {
+                            Swal.fire('Selesai', res.data.message, 'success');
+                            this.fetchData();
+                        }).catch(err => {
+                            Swal.fire('Koreksi gagal', err.response?.data?.message || 'Terjadi kesalahan saat mengoreksi jawaban.', 'error');
+                        }).finally(() => {
+                            this.isAiGrading = false;
+                        });
                     });
                 },
 

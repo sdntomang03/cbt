@@ -154,7 +154,13 @@ class ApiStudentExamController extends Controller
         }
 
         $question = $exam->questions()->where('questions.id', $question_id)
-            ->select(['questions.id', 'questions.type', 'questions.content'])
+            ->select([
+                'questions.id',
+                'questions.type',
+                'questions.content',
+                'questions.manual_grading',
+                'questions.max_score',
+            ])
             ->with([
                 'options' => fn ($q) => $q->select(['id', 'question_id', 'option_text']),
                 'matches' => fn ($q) => $q->select(['id', 'question_id', 'premise_text', 'target_text']),

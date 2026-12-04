@@ -15,6 +15,7 @@ class StudentAnswer extends Model
     protected $casts = [
         'answer' => 'json',
         'is_doubtful' => 'boolean',
+        'graded_at' => 'datetime',
     ];
 
     public function question()
@@ -25,5 +26,10 @@ class StudentAnswer extends Model
     public function attempt(): BelongsTo
     {
         return $this->belongsTo(ExamAttempt::class, 'exam_attempt_id');
+    }
+
+    public function gradedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'graded_by');
     }
 }

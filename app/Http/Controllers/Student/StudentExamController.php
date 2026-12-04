@@ -202,7 +202,14 @@ class StudentExamController extends Controller
         // Keamanan otomatis terjamin karena kita mencari dari dalam relasi ujian tersebut
         $question = $exam->questions()
             ->where('questions.id', $question_id) // Gunakan prefix questions. untuk keamanan query
-            ->select(['questions.id', 'questions.type', 'questions.content', 'questions.explanation'])
+            ->select([
+                'questions.id',
+                'questions.type',
+                'questions.content',
+                'questions.explanation',
+                'questions.manual_grading',
+                'questions.max_score',
+            ])
             ->with([
                 'options' => fn ($q) => $q->select(['id', 'question_id', 'option_text']),
                 'matches' => fn ($q) => $q->select(['id', 'question_id', 'premise_text', 'target_text']),

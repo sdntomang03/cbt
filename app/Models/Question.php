@@ -12,6 +12,11 @@ class Question extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'manual_grading' => 'boolean',
+        'max_score' => 'decimal:2',
+    ];
+
     public function exams()
     {
         return $this->belongsToMany(Exam::class, 'exam_question');

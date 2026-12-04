@@ -66,6 +66,40 @@ class AttemptScoringServiceTest extends TestCase
         ])['score']);
     }
 
+    public function test_manual_essay_uses_persisted_score_and_question_maximum(): void
+    {
+        $question = new Question([
+            'type' => 'essay',
+            'manual_grading' => true,
+            'max_score' => 5,
+        ]);
+        $service = app(AttemptScoringService::class);
+
+        $ungraded = $service->scoreQuestion($question, 'Jawaban siswa');
+        $graded = $service->scoreQuestion($question, 'Jawaban siswa', null, 3.5);
+        $overMaximum = $service->scoreQuestion($question, 'Jawaban siswa', null, 8);
+
+        $this->assertSame(0.0, $ungraded['score']);
+        $this->assertSame(5.0, $ungraded['maximum']);
+        $this->assertSame(3.5, $graded['score']);
+        $this->assertSame(5.0, $graded['maximum']);
+        $this->assertSame(5.0, $overMaximum['score']);
+    }
+
+    public function test_unanswered_manual_essay_has_zero_score_and_its_maximum(): void
+    {
+        $question = new Question([
+            'type' => 'essay',
+            'manual_grading' => true,
+            'max_score' => 4,
+        ]);
+
+        $result = app(AttemptScoringService::class)->scoreQuestion($question, null, null, 3);
+
+        $this->assertSame(0.0, $result['score']);
+        $this->assertSame(4.0, $result['maximum']);
+    }
+
     public function test_result_mode_defaults_to_average_and_supports_total_points(): void
     {
         $service = app(AttemptScoringService::class);

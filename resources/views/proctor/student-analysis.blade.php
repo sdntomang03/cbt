@@ -64,6 +64,20 @@
                 </div>
             </div>
 
+            @if(session('success'))
+            <div class="mb-6 rounded-xl border-l-4 border-emerald-500 bg-emerald-50 p-4 font-bold text-emerald-700">
+                {{ session('success') }}
+            </div>
+            @endif
+            @if($errors->any())
+            <div class="mb-6 rounded-xl border-l-4 border-rose-500 bg-rose-50 p-4 text-rose-700">
+                <p class="font-black">Nilai belum dapat disimpan:</p>
+                <ul class="mt-1 list-inside list-disc text-sm font-bold">
+                    @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                </ul>
+            </div>
+            @endif
+
             @php
             $hasTkp = $answers->contains(fn ($answer) => $answer->question?->type === 'tkp');
             @endphp
@@ -102,18 +116,30 @@
                 @forelse($answers as $index => $ans)
                 @php
                 $q = $ans->question;
-                $isCorrect = $ans->score > 0;
+                $isManualEssay = $q?->type === 'essay' && $q->manual_grading;
+                $isCorrect = $isManualEssay
+                    ? ($ans->graded_at && (float) $ans->score >= (float) $q->max_score)
+                    : $ans->score > 0;
                 $studentAns = $ans->formatted_answer;
                 $isTkp = $q->type === 'tkp';
+                $statusClass = $isManualEssay
+                    ? ($ans->graded_at ? 'bg-indigo-500 text-white' : 'bg-amber-400 text-white')
+                    : ($isTkp ? 'bg-indigo-500 text-white' : ($isCorrect ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'));
+                $statusText = $isManualEssay
+                    ? ($ans->graded_at ? 'Nilai: '.$ans->score.' / '.$q->max_score : 'Belum Dinilai')
+                    : ($isTkp ? 'Bobot Pilihan: '.$ans->score : ($isCorrect ? 'Poin: '.$ans->score : 'Salah (0)'));
+                $cardClass = $isManualEssay
+                    ? ($ans->graded_at ? 'border-indigo-200 shadow-[0_4px_20px_rgba(99,102,241,0.05)]' : 'border-amber-200 shadow-[0_4px_20px_rgba(245,158,11,0.05)]')
+                    : ($isCorrect ? 'border-emerald-200 shadow-[0_4px_20px_rgba(16,185,129,0.05)]' : 'border-rose-200 shadow-[0_4px_20px_rgba(244,63,94,0.05)]');
                 @endphp
 
                 <div
-                    class="bg-white border rounded-[2rem] p-6 sm:p-8 relative overflow-hidden {{ $isCorrect ? 'border-emerald-200 shadow-[0_4px_20px_rgba(16,185,129,0.05)]' : 'border-rose-200 shadow-[0_4px_20px_rgba(244,63,94,0.05)]' }}">
+                    class="bg-white border rounded-[2rem] p-6 sm:p-8 relative overflow-hidden {{ $cardClass }}">
 
                     <!-- Pita Status -->
                     <div
-                        class="absolute top-0 right-0 px-5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-bl-2xl {{ $isTkp ? 'bg-indigo-500 text-white' : ($isCorrect ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white') }}">
-                        {{ $isTkp ? 'Bobot Pilihan: ' . number_format((float) $ans->score, 2) : ($isCorrect ? 'Poin: ' . $ans->score : 'Salah (0)') }}
+                        class="absolute top-0 right-0 px-5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-bl-2xl {{ $statusClass }}">
+                        {{ $statusText }}
                     </div>
 
                     <!-- Konten Soal -->
@@ -228,6 +254,45 @@
                                 class="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-xl border border-emerald-200 border-dashed">
                                 {!! $q->options->first()->option_text ?? '<i>Tidak ada referensi kunci</i>' !!}
                             </div>
+                            @if($q->manual_grading)
+                            <div class="mt-5 rounded-xl border border-indigo-100 bg-white p-4">
+                                @if($ans->graded_at)
+                                <p class="text-xs font-black text-indigo-700">
+                                    Dinilai {{ $ans->grading_method === 'ai' ? 'dengan AI' : 'secara manual' }}
+                                    @if($ans->graded_by)
+                                    oleh {{ $ans->gradedBy?->name ?? 'Guru' }}
+                                    @endif
+                                </p>
+                                @if($ans->grading_feedback)
+                                <p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $ans->grading_feedback }}</p>
+                                @endif
+                                @else
+                                <p class="mb-3 text-xs font-black text-amber-600">Jawaban ini belum dinilai.</p>
+                                @endif
+
+                                <form action="{{ route('proctor.sessions.answers.grade', [$examSession, $ans->id]) }}"
+                                    method="POST" class="mt-3 space-y-3">
+                                    @csrf
+                                    <label class="block max-w-xs">
+                                        <span class="mb-1 block text-xs font-black text-slate-600">
+                                            Nilai (maks. {{ number_format((float) $q->max_score, 2) }})
+                                        </span>
+                                        <input type="number" name="score" min="0" max="{{ $q->max_score }}" step="0.01"
+                                            value="{{ old('score', $ans->score) }}" required
+                                            class="w-full rounded-lg border-slate-200 text-sm font-bold text-slate-700 focus:ring-indigo-500">
+                                    </label>
+                                    <label class="block">
+                                        <span class="mb-1 block text-xs font-black text-slate-600">Umpan balik (opsional)</span>
+                                        <textarea name="feedback" rows="2" maxlength="2000"
+                                            class="w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:ring-indigo-500">{{ old('feedback', $ans->grading_feedback) }}</textarea>
+                                    </label>
+                                    <button type="submit"
+                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700">
+                                        Simpan Nilai Manual
+                                    </button>
+                                </form>
+                            </div>
+                            @endif
                         </div>
 
                         {{-- TIPE: TRUE / FALSE --}}

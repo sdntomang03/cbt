@@ -114,7 +114,13 @@ class StudentExamApiController extends Controller
         $this->ensureOpen($attempt);
         $item = $attempt->session->exam->questions()
             ->where('questions.id', $question)
-            ->select(['questions.id', 'questions.type', 'questions.content'])
+            ->select([
+                'questions.id',
+                'questions.type',
+                'questions.content',
+                'questions.manual_grading',
+                'questions.max_score',
+            ])
             ->with([
                 'options' => fn ($query) => $query->select(['id', 'question_id', 'option_text']),
                 'matches' => fn ($query) => $query->select(['id', 'question_id', 'premise_text', 'target_text']),
@@ -300,7 +306,15 @@ class StudentExamApiController extends Controller
             $answer = $answers->get($question->id);
             $userAnswer = $this->normaliseDiscussionAnswer($answer?->answer);
             $profile = $question->section?->scoringProfile;
-            $score = $scoring->scoreQuestion($question, $userAnswer, $profile);
+            $score = $scoring->scoreQuestion(
+                $question,
+                $userAnswer,
+                $profile,
+                $answer?->graded_at ? (float) $answer->score : null
+            );
+            $isCorrect = $question->type === 'essay' && $question->manual_grading
+                ? ($answer?->graded_at !== null && (float) $score['score'] >= (float) $score['maximum'])
+                : $this->discussionIsCorrect($question, $userAnswer);
 
             return [
                 'id' => $question->id,
@@ -310,7 +324,7 @@ class StudentExamApiController extends Controller
                 'section' => $question->section?->section?->name,
                 'answer' => $userAnswer,
                 'is_doubtful' => (bool) ($answer?->is_doubtful ?? false),
-                'is_correct' => $this->discussionIsCorrect($question, $userAnswer),
+                'is_correct' => $isCorrect,
                 'score' => $score['score'],
                 'maximum_score' => $score['maximum'],
                 'options' => $question->options->map(fn ($option) => [

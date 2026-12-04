@@ -627,18 +627,21 @@ quill.setSelection(cursor + latexText.length - 2);
                 exam_section_id: '',
                 subject_id:  '',
                 level_id:    '',
+                manual_grading: false,
+                max_score: 1,
                 options:     [],
             },
             subjects: config.subjects || [],
             levels:   config.levels   || [],
             isSaving: false,
+            isGeneratingReference: false,
             types: [
                 { id: 'single_choice',  label: 'Pilgan',        icon: 'fa-dot-circle'   },
                 { id: 'complex_choice', label: 'PG Kompleks',   icon: 'fa-check-square' },
                 { id: 'tkp',            label: 'TKP Berbobot',  icon: 'fa-weight-hanging' },
                 { id: 'true_false',     label: 'Benar/Salah',   icon: 'fa-list-ol'      },
                 { id: 'matching',       label: 'Menjodohkan',   icon: 'fa-exchange-alt' },
-                { id: 'essay',          label: 'Isian Singkat', icon: 'fa-keyboard'     },
+                { id: 'essay',          label: 'Isian / Uraian', icon: 'fa-keyboard'     },
             ],
 
             init() {
@@ -671,6 +674,8 @@ quill.setSelection(cursor + latexText.length - 2);
                     exam_section_id: q.exam_section_id || '',
                     subject_id:  q.subject_id  || '',
                     level_id:    q.level_id    || '',
+                    manual_grading: !!q.manual_grading,
+                    max_score: q.max_score || 1,
                     options:     opts,
                 };
             },
@@ -724,6 +729,8 @@ quill.setSelection(cursor + latexText.length - 2);
             resetOptions() {
                 this.destroyOptionEditors();
                 this.form.options = [];
+                this.form.manual_grading = false;
+                this.form.max_score = 1;
 
                 if (this.form.type === 'essay') {
                     this.form.options.push({ option_text: '', is_correct: 1 });
@@ -780,6 +787,59 @@ quill.setSelection(cursor + latexText.length - 2);
                 this.form.options.forEach((option, i) => {
                     option.is_correct = i === index;
                 });
+            },
+
+            async generateEssayReference() {
+                if (!this.form.content.trim() || this.form.content === '<p><br></p>') {
+                    return Swal.fire({
+                        icon: 'warning',
+                        title: 'Pertanyaan belum diisi',
+                        text: 'Isi narasi pertanyaan terlebih dahulu sebelum membuat acuan jawaban.'
+                    });
+                }
+
+                const confirmation = await Swal.fire({
+                    title: 'Buat acuan jawaban dengan AI?',
+                    text: 'Isi pertanyaan akan dikirim ke DeepSeek. Hasilnya akan dimasukkan ke editor dan tetap dapat Anda tinjau atau ubah sebelum disimpan.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Buat acuan',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#4f46e5'
+                });
+                if (!confirmation.isConfirmed) return;
+
+                this.isGeneratingReference = true;
+                try {
+                    const response = await axios.post(config.aiReferenceUrl, {
+                        question: this.form.content,
+                        max_score: this.form.manual_grading ? this.form.max_score : null
+                    });
+                    const reference = response.data.reference_answer;
+
+                    if (!this.form.options.length) {
+                        this.form.options.push({ option_text: '', is_correct: 1 });
+                    }
+                    this.form.options[0].option_text = reference;
+                    this.$nextTick(() => {
+                        const editor = optionEditors['opt-0'];
+                        if (editor) editor.setText(reference);
+                    });
+
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Acuan berhasil dibuat',
+                        text: 'Periksa dan sesuaikan acuan jawaban sebelum menyimpan soal.'
+                    });
+                } catch (error) {
+                    Swal.fire(
+                        'Gagal membuat acuan',
+                        error.response?.data?.message || 'Terjadi kesalahan saat meminta acuan ke AI.',
+                        'error'
+                    );
+                } finally {
+                    this.isGeneratingReference = false;
+                }
             },
 
             saveQuestion() {

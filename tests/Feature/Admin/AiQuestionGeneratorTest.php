@@ -11,6 +11,8 @@ use App\Models\Section;
 use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -64,6 +66,83 @@ class AiQuestionGeneratorTest extends TestCase
             ->assertSee('TKP Berbobot (CPNS)')
             ->assertSee('TKP - Tes Karakteristik Pribadi')
             ->assertSee('TIU - Tes Intelegensia Umum');
+    }
+
+    public function test_essay_editor_offers_manual_and_ai_reference_answer_entry(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.exams.soal.create', $this->exam))
+            ->assertOk()
+            ->assertSee('Acuan Jawaban')
+            ->assertSee('Buat dengan AI')
+            ->assertSee(route('admin.exams.soal.generate-reference', $this->exam), false);
+    }
+
+    public function test_ai_can_generate_an_editable_essay_reference_draft(): void
+    {
+        config(['services.deepseek.key' => 'test-key']);
+        Http::fake([
+            'https://api.deepseek.com/chat/completions' => Http::response([
+                'choices' => [[
+                    'message' => ['content' => 'Fotosintesis mengubah energi cahaya menjadi energi kimia.'],
+                ]],
+            ]),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.exams.soal.generate-reference', $this->exam), [
+                'question' => '<p>Jelaskan proses fotosintesis.</p>',
+                'max_score' => 5,
+            ])
+            ->assertOk()
+            ->assertJsonPath('reference_answer', 'Fotosintesis mengubah energi cahaya menjadi energi kimia.');
+
+        Http::assertSent(function (ClientRequest $request): bool {
+            $prompt = json_decode($request->data()['messages'][1]['content'], true);
+
+            return $prompt['question'] === 'Jelaskan proses fotosintesis.'
+                && (float) $prompt['maximum_score'] === 5.0;
+        });
+    }
+
+    public function test_ai_reference_generation_reports_missing_deepseek_configuration(): void
+    {
+        config(['services.deepseek.key' => null]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.exams.soal.generate-reference', $this->exam), [
+                'question' => 'Jelaskan proses fotosintesis.',
+            ])
+            ->assertStatus(503)
+            ->assertJsonPath('message', 'DEEPSEEK_API_KEY belum dikonfigurasi di file .env.');
+    }
+
+    public function test_manual_essay_reference_is_saved_with_the_question(): void
+    {
+        $section = $this->examSections[0];
+        $reference = '<p>Fotosintesis menghasilkan glukosa dan oksigen.</p>';
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.exams.soal.store', $this->exam), [
+                'type' => 'essay',
+                'content' => base64_encode('<p>Jelaskan proses fotosintesis.</p>'),
+                'explanation' => null,
+                'exam_section_id' => $section->id,
+                'manual_grading' => true,
+                'max_score' => 5,
+                'options' => [[
+                    'option_text' => base64_encode($reference),
+                    'is_correct' => true,
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $question = Question::where('exam_section_id', $section->id)->firstOrFail();
+        $this->assertSame('essay', $question->type);
+        $this->assertTrue($question->manual_grading);
+        $this->assertSame('5.00', $question->max_score);
+        $this->assertSame($reference, $question->options()->firstOrFail()->option_text);
     }
 
     public function test_tkp_question_and_score_weights_are_saved_to_the_selected_exam_section(): void

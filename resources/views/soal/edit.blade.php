@@ -15,6 +15,7 @@
 
     <div class="py-10 max-w-7xl mx-auto sm:px-6 lg:px-8 w-full px-4 sm:px-0" x-data="questionEditor({
             submitUrl: '{{ route('admin.exams.soal.update', [$exam, $soal->id]) }}',
+        aiReferenceUrl: '{{ route('admin.exams.soal.generate-reference', $exam) }}',
             redirectUrl: '{{ route('admin.exams.soal.index', $exam) }}',
             subjects: {{ $subjects->toJson() }},
             levels: {{ $levels->toJson() }},
@@ -224,7 +225,34 @@
 
                         {{-- Essay / Isian Singkat --}}
                         <template x-if="form.type === 'essay'">
-                            <div class="space-y-3 w-full">
+                            <div class="space-y-4 w-full">
+                                <label class="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+                                    <input type="checkbox" x-model="form.manual_grading"
+                                        class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span>
+                                        <span class="block text-sm font-black text-slate-700">Uraian dinilai manual / AI</span>
+                                        <span class="mt-1 block text-xs font-semibold text-slate-500">Jawaban siswa tidak dinilai otomatis dengan kunci. Guru dapat memberi nilai, atau meminta bantuan AI.</span>
+                                    </span>
+                                </label>
+                                <template x-if="form.manual_grading">
+                                    <label class="block max-w-xs">
+                                        <span class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-400">Nilai Maksimal</span>
+                                        <input type="number" x-model.number="form.max_score" min="0.01" max="999999.99"
+                                            step="0.01" required
+                                            class="w-full rounded-xl border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 focus:ring-indigo-500">
+                                    </label>
+                                </template>
+                                <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <p class="text-sm font-black text-slate-700">Acuan Jawaban</p>
+                                        <p class="mt-1 text-xs font-semibold text-slate-500">Tulis atau edit acuan secara manual di bawah, atau buat draf dengan AI.</p>
+                                    </div>
+                                    <button type="button" @click="generateEssayReference()" :disabled="isGeneratingReference"
+                                        class="shrink-0 rounded-lg bg-violet-600 px-4 py-2.5 text-xs font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60">
+                                        <i class="fas fa-robot mr-1" :class="isGeneratingReference ? 'fa-spin' : ''"></i>
+                                        <span x-text="isGeneratingReference ? 'Membuat acuan...' : 'Buat dengan AI'"></span>
+                                    </button>
+                                </div>
                                 <template x-for="(opt, index) in form.options" :key="index">
                                     <div
                                         class="flex items-start gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl transition-all hover:border-indigo-300 w-full">

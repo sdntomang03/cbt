@@ -86,6 +86,10 @@ class ItemAnalysisService
                 continue;
             }
 
+            if ($q->type === 'essay' && $q->manual_grading && ! $ans->graded_at) {
+                continue;
+            }
+
             // PERBAIKAN FATAL: Langsung ambil skor dari Database,
             // Jangan dihitung ulang agar mendukung nilai Essay atau nilai override manual dari guru.
             $maximum = $this->itemMaximum($q);
@@ -157,6 +161,10 @@ class ItemAnalysisService
             return max(0.0, (float) $question->options->max(
                 fn ($option) => (float) ($option->score_weight ?? 0)
             ));
+        }
+
+        if ($question->type === 'essay' && $question->manual_grading) {
+            return max(0.0, (float) $question->max_score);
         }
 
         return max(0.0, (float) ($rules['correct'] ?? 1));

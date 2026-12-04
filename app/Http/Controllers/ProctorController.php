@@ -54,6 +54,8 @@ class ProctorController extends Controller
      */
     public function show(Request $request, ExamSession $examSession)
     {
+        $this->ensureSessionAccess($examSession);
+
         // 1. --- [AUTO-SWEEP / PENYAPU OTOMATIS] ---
         // Mencari siswa offline yang waktunya sudah habis dan menutup paksa ujiannya.
         $now = Carbon::now('Asia/Jakarta');
@@ -134,9 +136,18 @@ class ProctorController extends Controller
 
         // 4. Ambil data sekolah khusus untuk filter Super Admin
         $schools = auth()->user()->hasRole('admin') ? School::orderBy('name')->get() : [];
+        $hasManualEssayQuestions = $examSession->exam->questions()
+            ->where('type', 'essay')
+            ->where('manual_grading', true)
+            ->exists();
 
         // 5. Tampilkan view pertama kali dimuat
-        return view('proctor.monitoring', compact('examSession', 'students', 'schools'));
+        return view('proctor.monitoring', compact(
+            'examSession',
+            'students',
+            'schools',
+            'hasManualEssayQuestions'
+        ));
     }
 
     /**
@@ -335,6 +346,8 @@ class ProctorController extends Controller
      */
     public function showStudentAnalysis(ExamSession $examSession, User $student)
     {
+        $this->ensureSessionAccess($examSession);
+
         $examUser = ExamSessionUser::where('exam_session_id', $examSession->id)
             ->where('user_id', $student->id)
             ->firstOrFail();
@@ -346,7 +359,7 @@ class ProctorController extends Controller
 
         // Ambil data jawaban beserta relasinya
         $answers = StudentAnswer::where('exam_attempt_id', $examUser->id)
-            ->with(['question.options', 'question.matches'])
+            ->with(['question.options', 'question.matches', 'gradedBy'])
             ->get()
             ->map(function ($answer) {
                 // Proses JSON jika jawaban berupa array (pilihan ganda kompleks, menjodohkan)
@@ -357,5 +370,17 @@ class ProctorController extends Controller
             });
 
         return view('proctor.student-analysis', compact('examSession', 'student', 'examUser', 'answers'));
+    }
+
+    private function ensureSessionAccess(ExamSession $examSession): void
+    {
+        $user = auth()->user();
+        $exam = $examSession->exam;
+
+        if (! $user->hasRole('admin')
+            && (int) $exam->teacher_id !== (int) $user->id
+            && ! $exam->invitedTeachers()->whereKey($user->id)->exists()) {
+            abort(403, 'Akses ditolak.');
+        }
     }
 }
