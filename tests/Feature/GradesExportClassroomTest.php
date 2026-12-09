@@ -6,6 +6,7 @@ use App\Exports\GradesExport;
 use App\Models\AcademicYear;
 use App\Models\Classroom;
 use App\Models\Exam;
+use App\Models\ExamAttempt;
 use App\Models\ExamSession;
 use App\Models\Level;
 use App\Models\School;
@@ -83,6 +84,19 @@ class GradesExportClassroomTest extends TestCase
         $this->assertSame('X IPA 1', $export->map($students[$assignedStudent->username])[4]);
         $this->assertSame('Pindahan', $export->map($students[$unassignedWithNote->username])[4]);
         $this->assertSame('Belum masuk kelas', $export->map($students[$unassignedWithoutNote->username])[4]);
+        $this->assertSame('Belum Mulai', $export->map($students[$assignedStudent->username])[8]);
+
+        ExamAttempt::where('exam_session_id', $session->id)
+            ->where('user_id', $unassignedWithNote->id)
+            ->update(['status' => 'ongoing']);
+        ExamAttempt::where('exam_session_id', $session->id)
+            ->where('user_id', $unassignedWithoutNote->id)
+            ->update(['status' => 'completed']);
+
+        $students = $export->query()->get()->keyBy('username');
+        $this->assertSame('Sedang Mengerjakan', $export->map($students[$unassignedWithNote->username])[8]);
+        $this->assertSame('Selesai', $export->map($students[$unassignedWithoutNote->username])[8]);
+        $this->assertSame('Status Pengerjaan', $export->headings()[8]);
     }
 
     private function createStudent(string $name, ?string $keterangan = null): User

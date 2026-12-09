@@ -98,6 +98,7 @@ class GradesExport implements FromQuery, ShouldAutoSize, WithEvents, WithHeading
         $mode = $this->overallResultMode();
         $headings[] = 'Nilai Akhir ('.($mode === 'total' ? 'Total Poin' : 'Rata-rata').')';
         $headings[] = 'Status';
+        $headings[] = 'Status Pengerjaan';
 
         return $headings;
     }
@@ -136,6 +137,11 @@ class GradesExport implements FromQuery, ShouldAutoSize, WithEvents, WithHeading
         $mode = $this->overallResultMode();
         $row[] = $score;
         $row[] = $mode === 'total' ? 'Selesai' : (($score >= 75) ? 'Lulus' : 'Remedial');
+        $row[] = match ($attempt?->status) {
+            'completed' => 'Selesai',
+            'ongoing' => 'Sedang Mengerjakan',
+            default => 'Belum Mulai',
+        };
 
         return $row;
     }
@@ -234,8 +240,8 @@ class GradesExport implements FromQuery, ShouldAutoSize, WithEvents, WithHeading
                 $maxRow = $lastDataRow + 2;
                 $minRow = $lastDataRow + 3;
 
-                $scoreColumn = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($this->headings()) - 1);
-                $labelColumn = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($this->headings()) - 2);
+                $scoreColumn = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($this->headings()) - 2);
+                $labelColumn = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($this->headings()) - 3);
                 $sheet->setCellValue($labelColumn.$avgRow, 'Rata-rata Nilai:');
                 $sheet->setCellValue($labelColumn.$maxRow, 'Nilai Tertinggi:');
                 $sheet->setCellValue($labelColumn.$minRow, 'Nilai Terendah:');
