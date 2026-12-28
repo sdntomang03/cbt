@@ -74,18 +74,18 @@
                                         {{ $typeLabels[$type] ?? $type }}
                                     </span>
                                 </div>
-                                <div class="prose prose-sm max-w-none text-slate-800">{!! $content !!}</div>
+                                <div class="prose prose-sm max-w-none text-slate-800">{!! \App\Support\HtmlSanitizer::clean($content) !!}</div>
                                 @if($type === 'matching' && $matches)
                                 <div class="mt-3 grid gap-1 text-sm text-slate-600">
                                     @foreach($matches as $letter => [$left, $right])
-                                    <div><strong>{{ $letter }}.</strong> {!! $left !!} &rarr; {!! $right !!}</div>
+                                    <div><strong>{{ $letter }}.</strong> {!! \App\Support\HtmlSanitizer::clean($left) !!} &rarr; {!! \App\Support\HtmlSanitizer::clean($right) !!}</div>
                                     @endforeach
                                 </div>
                                 @elseif($options)
                                 <div class="mt-3 grid gap-1 text-sm text-slate-600">
                                     @foreach($options as $letter => $option)
                                     <div>
-                                        <strong>{{ $letter }}.</strong> {!! $option !!}
+                                        <strong>{{ $letter }}.</strong> {!! \App\Support\HtmlSanitizer::clean($option) !!}
                                         @if($type === 'true_false')
                                             <span class="font-bold">{{ $row['jawaban_'.strtolower($letter)] ?? '' }}</span>
                                         @elseif($type === 'tkp' && isset($row['bobot_'.strtolower($letter)]))
@@ -98,7 +98,7 @@
                                 @if($explanation)
                                 <div class="mt-3 rounded-lg bg-amber-50 border border-amber-200 p-3">
                                     <div class="text-[10px] font-black uppercase text-amber-700 mb-1">Pembahasan</div>
-                                    <div class="prose prose-sm max-w-none text-amber-900">{!! $explanation !!}</div>
+                                    <div class="prose prose-sm max-w-none text-amber-900">{!! \App\Support\HtmlSanitizer::clean($explanation) !!}</div>
                                 </div>
                                 @endif
                                 @if(!empty($row['kunci_jawaban']))

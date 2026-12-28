@@ -48,7 +48,7 @@
                             </form>
                         </div>
                     </div>
-                    <div class="prose max-w-none text-slate-700 font-medium">{!! $q->content !!}</div>
+                    <div class="prose max-w-none text-slate-700 font-medium">{!! \App\Support\HtmlSanitizer::clean($q->content) !!}</div>
                 </div>
             </div>
             @empty

@@ -162,7 +162,11 @@ const isCorrect = parseFloat(cleanVal) === kunci;
 
             if (isCorrect) {
                 feedbackBox.classList.add('bg-emerald-100', 'text-emerald-700');
-                feedbackBox.innerHTML = `🌟 Hebat Sekali! Jawabanmu <strong>${inputVal}</strong> benar!`;
+                feedbackBox.textContent = '';
+                feedbackBox.append(document.createTextNode('🌟 Hebat Sekali! Jawabanmu '));
+                const answer = document.createElement('strong');
+                answer.textContent = inputVal;
+                feedbackBox.append(answer, document.createTextNode(' benar!'));
             } else {
                 feedbackBox.classList.add('bg-rose-100', 'text-rose-700');
                 feedbackBox.innerHTML = `💪 Hampir benar! Jawaban yang tepat adalah <strong>${kunci}</strong>. Mari lihat caranya.`;

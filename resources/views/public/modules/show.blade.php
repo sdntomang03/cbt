@@ -278,7 +278,7 @@
 
                         {{-- ── FIX PROSE: gunakan .module-content ── --}}
                         <div class="module-content prose prose-indigo prose-lg max-w-none">
-                            {!! $module->content !!}
+                            {!! \App\Support\HtmlSanitizer::clean($module->content) !!}
                         </div>
 
                     </article>

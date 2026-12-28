@@ -71,7 +71,7 @@
 
                 <div
                     class="text-indigo-900/80 font-medium leading-relaxed bg-white/80 p-5 sm:p-6 rounded-2xl border border-white shadow-sm">
-                    {!! nl2br(e($examUser->exam->explanation_text)) !!}
+                    {!! \App\Support\HtmlSanitizer::clean(nl2br(e($examUser->exam->explanation_text))) !!}
                 </div>
             </div>
         </div>
@@ -119,8 +119,7 @@
                     <div class="text-2xl font-black text-slate-800 flex items-center justify-center gap-2">
                         <span>{{ $q->num1 }}</span>
                         <span
-                            class="text-indigo-500 bg-indigo-50 w-8 h-8 rounded-lg flex items-center justify-center shadow-sm text-xl">{!!
-                            $opIcon !!}</span>
+                            class="text-indigo-500 bg-indigo-50 w-8 h-8 rounded-lg flex items-center justify-center shadow-sm text-xl">{!! \App\Support\HtmlSanitizer::clean($opIcon) !!}</span>
                         <span>{{ $q->num2 }}</span>
                     </div>
                     <div class="mt-4 flex items-center gap-3 text-lg font-bold text-slate-400">

@@ -36,7 +36,7 @@
 
                         <label class="block text-sm font-bold text-slate-700 mb-2">Narasi Soal</label>
                         <div wire:ignore>
-                            <textarea id="editor_content" name="content">{!! $question->content !!}</textarea>
+                            <textarea id="editor_content" name="content">{!! \App\Support\HtmlSanitizer::clean($question->content) !!}</textarea>
                         </div>
                     </div>
                 </div>

@@ -149,7 +149,7 @@
                             {{ $index + 1 }}
                         </div>
                         <div class="prose prose-slate max-w-none prose-p:leading-relaxed text-slate-800">
-                            {!! $q->content !!}
+                            {!! \App\Support\HtmlSanitizer::clean($q->content) !!}
                         </div>
                     </div>
 
@@ -171,7 +171,7 @@
                                 <div class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm shrink-0 {{ $isSelectedTkp ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-500' }}">
                                     {{ $abjad[$loop->index] ?? '*' }}
                                 </div>
-                                <div class="prose prose-sm max-w-none flex-1 leading-snug">{!! $opt->option_text !!}</div>
+                                <div class="prose prose-sm max-w-none flex-1 leading-snug">{!! \App\Support\HtmlSanitizer::clean($opt->option_text) !!}</div>
                                 <span class="shrink-0 px-3 py-1.5 rounded-lg {{ $isSelectedTkp ? 'bg-indigo-500 text-white' : 'bg-indigo-50 text-indigo-700' }} text-xs font-black">
                                     Bobot {{ number_format((float) ($opt->score_weight ?? 0), 2) }}
                                 </span>
@@ -229,11 +229,11 @@
 
                                 <!-- Teks Opsi -->
                                 <div class="prose prose-sm max-w-none flex-1 leading-snug">
-                                    {!! $opt->option_text !!}
+                                    {!! \App\Support\HtmlSanitizer::clean($opt->option_text) !!}
                                 </div>
 
                                 <!-- Ikon Status -->
-                                {!! $iconHtml !!}
+                                {!! \App\Support\HtmlSanitizer::clean($iconHtml) !!}
                             </div>
                             @endforeach
                         </div>
@@ -253,7 +253,7 @@
                             </p>
                             <div
                                 class="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-xl border border-emerald-200 border-dashed">
-                                {!! $q->options->first()->option_text ?? '<i>Tidak ada referensi kunci</i>' !!}
+                                {!! \App\Support\HtmlSanitizer::clean($q->options->first()->option_text ?? '<i>Tidak ada referensi kunci</i>') !!}
                             </div>
                             @if($q->manual_grading)
                             <div class="mt-5 rounded-xl border border-indigo-100 bg-white p-4">
@@ -312,7 +312,7 @@
 
                                 <!-- Teks Pernyataan -->
                                 <div class="prose prose-sm flex-1 text-slate-700">
-                                    {!! $opt->option_text !!}
+                                    {!! \App\Support\HtmlSanitizer::clean($opt->option_text) !!}
                                 </div>
 
                                 <!-- Pilihan -->
@@ -349,12 +349,11 @@
                                 @endphp
                                 <div
                                     class="flex flex-col gap-1 p-3 rounded-xl border-2 {{ $isMatchCorrect ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50' }} text-xs">
-                                    <div class="text-slate-700 font-bold">{!! $premise ? $premise->premise_text : '?'
-                                        !!}</div>
+                                    <div class="text-slate-700 font-bold">{!! \App\Support\HtmlSanitizer::clean($premise ? $premise->premise_text : '?') !!}</div>
                                     <div class="text-slate-400 flex items-center gap-2"><i
                                             class="fas fa-link text-[10px]"></i> Dipasangkan ke:</div>
                                     <div class="{{ $isMatchCorrect ? 'text-emerald-700' : 'text-rose-700' }} font-bold">
-                                        {!! $target ? $target->target_text : '?' !!}</div>
+                                        {!! \App\Support\HtmlSanitizer::clean($target ? $target->target_text : '?') !!}</div>
                                 </div>
                                 @endforeach
                                 @else
@@ -368,10 +367,10 @@
                                 @foreach($q->matches as $match)
                                 <div
                                     class="flex flex-col gap-1 p-3 rounded-xl border-2 border-emerald-100 border-dashed bg-white text-xs">
-                                    <div class="text-slate-600">{!! $match->premise_text !!}</div>
+                                    <div class="text-slate-600">{!! \App\Support\HtmlSanitizer::clean($match->premise_text) !!}</div>
                                     <div class="text-emerald-300 flex items-center gap-2"><i
                                             class="fas fa-check text-[10px]"></i> Target:</div>
-                                    <div class="text-emerald-600 font-bold">{!! $match->target_text !!}</div>
+                                    <div class="text-emerald-600 font-bold">{!! \App\Support\HtmlSanitizer::clean($match->target_text) !!}</div>
                                 </div>
                                 @endforeach
                             </div>

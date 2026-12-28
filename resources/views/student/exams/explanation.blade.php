@@ -55,7 +55,7 @@
                     {{-- Narasi Soal --}}
                     <div
                         class="prose prose-indigo max-w-none text-slate-700 mb-8 overflow-x-auto __se__katex_container">
-                        {!! $q->content !!}
+                        {!! \App\Support\HtmlSanitizer::clean($q->content) !!}
                     </div>
 
                     @php
@@ -103,7 +103,7 @@
                             <div class="mt-1 shrink-0"><i class="{{ $iconClass }}"></i></div>
                             <div
                                 class="flex-1 prose prose-sm max-w-none text-slate-700 overflow-x-auto __se__katex_container">
-                                {!! $opt->option_text !!}
+                                {!! \App\Support\HtmlSanitizer::clean($opt->option_text) !!}
                             </div>
                             @if($q->type === 'tkp')
                             <span class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-black">
@@ -154,7 +154,7 @@
                                     @endphp
                                     <tr class="hover:bg-slate-50 transition-colors">
                                         <td class="px-5 py-4 font-bold text-slate-700 __se__katex_container">
-                                            {!! $opt->option_text !!}
+                                            {!! \App\Support\HtmlSanitizer::clean($opt->option_text) !!}
                                         </td>
                                         <td class="px-5 py-4 text-center border-l border-slate-200">
                                             <span
@@ -216,7 +216,7 @@
                                     class="text-xs font-black text-indigo-500 uppercase tracking-widest mb-2 opacity-70">
                                     Premis:</div>
                                 <div class="prose prose-sm max-w-none text-slate-700 font-bold __se__katex_container">
-                                    {!! $m->premise_text !!}</div>
+                                    {!! \App\Support\HtmlSanitizer::clean($m->premise_text) !!}</div>
                                 <div class="match-dot dot-right hidden md:block"></div>
                             </div>
 
@@ -240,7 +240,7 @@
                                 </div>
                                 <div
                                     class="prose prose-sm max-w-none font-bold {{ $isMatchCorrect ? 'text-emerald-800' : 'text-rose-800' }} __se__katex_container">
-                                    {!! $studentTargetHtml !!}
+                                    {!! \App\Support\HtmlSanitizer::clean($studentTargetHtml) !!}
                                 </div>
 
                                 {{-- Jika salah, tunjukkan pasangan yang benar di bawahnya --}}
@@ -248,7 +248,7 @@
                                 <div
                                     class="mt-4 pt-3 border-t border-rose-200 text-xs text-rose-700 __se__katex_container">
                                     <span class="font-black uppercase tracking-widest block mb-1">Seharusnya:</span>
-                                    <div class="font-bold opacity-80">{!! $m->target_text !!}</div>
+                                    <div class="font-bold opacity-80">{!! \App\Support\HtmlSanitizer::clean($m->target_text) !!}</div>
                                 </div>
                                 @endif
                             </div>
@@ -283,7 +283,7 @@
                                 class="w-full bg-emerald-50 border-2 border-emerald-200 rounded-2xl rounded-tl-none p-5 text-emerald-800 font-bold shadow-sm">
                                 <ul class="list-disc list-inside space-y-2">
                                     @forelse($q->options as $opt)
-                                    <li class="__se__katex_container marker:text-emerald-400">{!! $opt->option_text !!}
+                                    <li class="__se__katex_container marker:text-emerald-400">{!! \App\Support\HtmlSanitizer::clean($opt->option_text) !!}
                                     </li>
                                     @empty
                                     <li class="italic text-emerald-600/70 list-none font-medium">Kunci jawaban belum
@@ -307,7 +307,7 @@
                         </div>
                         <div
                             class="prose prose-indigo max-w-none text-slate-700 text-sm md:text-base leading-relaxed overflow-x-auto __se__katex_container">
-                            {!! $q->explanation !!}
+                            {!! \App\Support\HtmlSanitizer::clean($q->explanation) !!}
                         </div>
                     </div>
                     @else

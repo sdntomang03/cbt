@@ -50,7 +50,7 @@
 
                         <div class="prose prose-indigo prose-lg max-w-none text-slate-600">
                             @if($exam->content)
-                            {!! $exam->content !!}
+                            {!! \App\Support\HtmlSanitizer::clean($exam->content) !!}
                             @else
                             <p>Tidak ada panduan khusus untuk ujian ini. Pastikan koneksi internet Anda stabil sebelum
                                 memulai pengerjaan.</p>

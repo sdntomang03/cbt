@@ -152,8 +152,7 @@
                     <div class="text-3xl font-black text-slate-800 flex items-center justify-center gap-3">
                         <span>{{ $q->num1 }}</span>
                         <span
-                            class="text-indigo-500 bg-indigo-50 w-10 h-10 rounded-xl flex items-center justify-center shadow-sm text-2xl">{!!
-                            $opIcon !!}</span>
+                            class="text-indigo-500 bg-indigo-50 w-10 h-10 rounded-xl flex items-center justify-center shadow-sm text-2xl">{!! \App\Support\HtmlSanitizer::clean($opIcon) !!}</span>
                         <span>{{ $q->num2 }}</span>
                     </div>
 

@@ -7,7 +7,7 @@
 
     @if($label)
     <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">
-        {!! $label !!}
+        {!! \App\Support\HtmlSanitizer::clean($label) !!}
     </label>
     @endif
 

@@ -36,14 +36,14 @@
                 </span>
                 <span class="text-xs font-bold text-slate-500">Nilai maksimal {{ number_format((float) $maximum, 2) }}</span>
             </div>
-            <div class="prose prose-slate max-w-none text-slate-800">{!! $question->content !!}</div>
+            <div class="prose prose-slate max-w-none text-slate-800">{!! \App\Support\HtmlSanitizer::clean($question->content) !!}</div>
             @if($question->options->isNotEmpty())
                 <div class="mt-5 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
                     <p class="mb-2 text-xs font-black uppercase tracking-wide text-emerald-700">
                         {{ $question->manual_grading ? 'Acuan Jawaban' : 'Kemungkinan Jawaban Isian Singkat' }}
                     </p>
                     @foreach($question->options->where('is_correct', true) as $option)
-                        <div class="prose prose-sm max-w-none text-emerald-900">{!! $option->option_text !!}</div>
+                        <div class="prose prose-sm max-w-none text-emerald-900">{!! \App\Support\HtmlSanitizer::clean($option->option_text) !!}</div>
                     @endforeach
                 </div>
             @endif
