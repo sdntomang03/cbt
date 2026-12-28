@@ -59,10 +59,20 @@ class LoginRequest extends FormRequest
 
         // 4. Lakukan percobaan login
         if (! Auth::attempt($credentials, $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->throttleKey(), 900);
+
+            if (RateLimiter::tooManyAttempts($this->throttleKey(), 3)) {
+                event(new Lockout($this));
+
+                $seconds = RateLimiter::availableIn($this->throttleKey());
+
+                throw ValidationException::withMessages([
+                    'login' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam '.ceil($seconds / 60).' menit.',
+                ]);
+            }
 
             throw ValidationException::withMessages([
-                'login' => trans('auth.failed'), // Pastikan error dilempar ke field 'login'
+                'login' => trans('auth.failed'),
             ]);
         }
 
@@ -76,7 +86,7 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 3)) {
             return;
         }
 
@@ -85,10 +95,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'login' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam '.ceil($seconds / 60).' menit.',
         ]);
     }
 
