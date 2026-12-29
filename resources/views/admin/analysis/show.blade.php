@@ -547,8 +547,7 @@ async function requestConclusion() {
             .replace(/^\s*```(?:html?|markdown)?\s*/i, '')
             .replace(/\s*```\s*$/i, '')
             .trim();
-        content.textContent = '';
-        content.insertAdjacentHTML('beforeend', cleanContent);
+        content.textContent = cleanContent;
         box.classList.remove('hidden');
     } catch (error) {
         content.textContent = error.message;
@@ -564,7 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (existingConclusion) {
         const box = document.getElementById('aiConclusion');
         const content = document.getElementById('aiConclusionContent');
-        content.insertAdjacentHTML('beforeend', existingConclusion);
+        content.textContent = String(existingConclusion || '');
         box.classList.remove('hidden');
         if (!isAdmin) {
             document.getElementById('aiConclusionButton').innerHTML =

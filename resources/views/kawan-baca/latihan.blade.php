@@ -99,6 +99,12 @@
         const btnNext = document.getElementById('btn-next');
         const modalSelesai = document.getElementById('modal-selesai');
 
+        function escapeHtml(value) {
+            const element = document.createElement('div');
+            element.textContent = value == null ? '' : String(value);
+            return element.innerHTML;
+        }
+
         function renderSlide() {
             const data = materiList[currentIndex];
             let html = `<div class="fade-in">`;
@@ -111,14 +117,14 @@
                              'bg-rose-100 text-rose-700';
 
             html += `<div class="inline-block px-4 py-1 rounded-full text-sm font-black tracking-widest mb-8 ${labelColor}">
-                        LATIHAN ${tipeLabel}
+                        LATIHAN ${escapeHtml(tipeLabel)}
                      </div>`;
 
             // Cek apakah konten berupa array (Cerita Penuh / Bacaan) atau Teks Biasa
             if (typeof data.konten === 'object' && data.konten !== null) {
                 // Render format Cerita
-                html += `<h2 class="text-3xl md:text-4xl font-black text-slate-800 mb-6 text-left">${data.konten.judul}</h2>`;
-                html += `<p class="text-xl md:text-2xl text-slate-700 leading-loose text-left tracking-wide">${data.konten.isi}</p>`;
+                html += `<h2 class="text-3xl md:text-4xl font-black text-slate-800 mb-6 text-left">${escapeHtml(data.konten.judul)}</h2>`;
+                html += `<p class="text-xl md:text-2xl text-slate-700 leading-loose text-left tracking-wide">${escapeHtml(data.konten.isi)}</p>`;
             } else {
                 // Render format teks biasa (Kata, Kalimat, Paragraf)
                 let textSizeClass = data.tipe === 'kata' ? 'text-6xl md:text-8xl text-center' :
@@ -126,7 +132,7 @@
                                     'text-2xl md:text-3xl text-left leading-loose';
 
                 html += `<div class="font-bold text-slate-800 ${textSizeClass} tracking-wide">
-                            ${data.konten}
+                            ${escapeHtml(data.konten)}
                          </div>`;
             }
 

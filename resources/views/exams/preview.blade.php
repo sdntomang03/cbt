@@ -48,7 +48,7 @@
                             </h2>
                         </header>
                         <div class="prose prose-indigo prose-lg max-w-none text-slate-600">
-                            {!! $exam->content !!}
+                            {!! \App\Support\HtmlSanitizer::clean($exam->content) !!}
                         </div>
                     </article>
                 </div>

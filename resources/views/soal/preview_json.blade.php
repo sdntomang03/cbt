@@ -58,14 +58,14 @@
 
                             <div
                                 class="prose prose-sm max-w-none text-slate-800 mb-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
-                                {!! $item['content'] !!}
+                                {!! \App\Support\HtmlSanitizer::clean($item['content']) !!}
                             </div>
 
                             @if(!empty($item['explanation']) || !empty($item['pembahasan']))
                             <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
                                 <div class="mb-1 text-xs font-bold uppercase tracking-wide text-amber-700">Pembahasan</div>
                                 <div class="prose prose-sm max-w-none text-amber-900">
-                                    {!! $item['explanation'] ?? $item['pembahasan'] !!}
+                                    {!! \App\Support\HtmlSanitizer::clean($item['explanation'] ?? $item['pembahasan']) !!}
                                 </div>
                             </div>
                             @endif
@@ -78,11 +78,11 @@
                                 @if(isset($item['type']) && $item['type'] === 'matching')
                                 @if(isset($opsi['premise_text']) && isset($opsi['target_text']))
                                 <li class="flex items-center gap-3 p-2 rounded bg-white border border-slate-200">
-                                    <div class="flex-1 p-3 bg-slate-50 rounded-lg text-sm">{!! $opsi['premise_text'] !!}
+                                    <div class="flex-1 p-3 bg-slate-50 rounded-lg text-sm">{!! \App\Support\HtmlSanitizer::clean($opsi['premise_text']) !!}
                                     </div>
                                     <div class="shrink-0 text-slate-300 px-2"><i class="fas fa-arrow-right"></i></div>
                                     <div class="flex-1 p-3 bg-emerald-50 rounded-lg text-sm font-bold text-emerald-800">
-                                        {!! $opsi['target_text'] !!}</div>
+                                        {!! \App\Support\HtmlSanitizer::clean($opsi['target_text']) !!}</div>
                                 </li>
                                 @endif
 
@@ -120,8 +120,7 @@
                                     <div class="w-5 h-5 rounded-full border-2 border-slate-300 mr-2 shrink-0"></div>
                                     @endif
                                     <span
-                                        class="text-sm {{ $item['type'] === 'tkp' ? 'text-orange-900 font-bold' : ($benar ? 'text-emerald-800 font-bold' : 'text-slate-600') }}">{!!
-                                        $teksJawaban !!}</span>
+                                        class="text-sm {{ $item['type'] === 'tkp' ? 'text-orange-900 font-bold' : ($benar ? 'text-emerald-800 font-bold' : 'text-slate-600') }}">{!! \App\Support\HtmlSanitizer::clean($teksJawaban) !!}</span>
                                 </li>
                                 @endif
 

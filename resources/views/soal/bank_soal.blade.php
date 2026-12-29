@@ -183,7 +183,7 @@
                                 </div>
 
                                 <div class="prose-custom max-w-none text-slate-700 text-sm">
-                                    {!! $q->content !!}
+                                    {!! \App\Support\HtmlSanitizer::clean($q->content) !!}
                                 </div>
                             </div>
                         </div>

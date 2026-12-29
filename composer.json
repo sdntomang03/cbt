@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",
+        "ezyang/htmlpurifier": "4.18",
         "intervention/image": "^4.1",
         "laravel/breeze": "^2.3",
         "laravel/framework": "^12.0",

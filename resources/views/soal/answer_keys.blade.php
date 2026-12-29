@@ -64,7 +64,7 @@
 
                     <div class="answer-key-content p-5">
                         <div class="prose-custom max-w-none text-sm leading-6 text-slate-700 mb-5">
-                            {!! $question->content ?: 'Soal tanpa teks.' !!}
+                            {!! \App\Support\HtmlSanitizer::clean($question->content ?: 'Soal tanpa teks.') !!}
                         </div>
 
                         @if($question->type === 'single_choice')
@@ -74,7 +74,7 @@
                                     <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-300 cursor-pointer transition">
                                         <input type="radio" name="answer-{{ $question->id }}" value="{{ $option->id }}"
                                             @checked($option->is_correct) class="text-emerald-600 focus:ring-emerald-500">
-                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! $option->option_text ?: 'Opsi tanpa teks' !!}</div>
+                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! \App\Support\HtmlSanitizer::clean($option->option_text ?: 'Opsi tanpa teks') !!}</div>
                                     </label>
                                 @empty
                                     <p class="text-sm text-amber-700 bg-amber-50 rounded-lg p-3">Soal ini belum memiliki opsi jawaban.</p>
@@ -84,7 +84,7 @@
                             <div class="rounded-xl border border-violet-100 bg-violet-50 p-4">
                                 <p class="mb-2 text-xs font-black uppercase tracking-wide text-violet-700">Acuan jawaban untuk penilaian manual / AI</p>
                                 @forelse($question->options as $option)
-                                    <div class="prose-custom mb-2 text-sm text-slate-700 last:mb-0">{!! $option->option_text ?: 'Acuan belum diisi.' !!}</div>
+                                    <div class="prose-custom mb-2 text-sm text-slate-700 last:mb-0">{!! \App\Support\HtmlSanitizer::clean($option->option_text ?: 'Acuan belum diisi.') !!}</div>
                                 @empty
                                     <p class="text-sm text-slate-500">Acuan belum diisi.</p>
                                 @endforelse
@@ -98,7 +98,7 @@
                                     <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigo-300 cursor-pointer transition">
                                         <input type="checkbox" name="answer-{{ $question->id }}" value="{{ $option->id }}"
                                             @checked($option->is_correct) class="rounded text-emerald-600 focus:ring-emerald-500">
-                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! $option->option_text ?: 'Opsi tanpa teks' !!}</div>
+                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! \App\Support\HtmlSanitizer::clean($option->option_text ?: 'Opsi tanpa teks') !!}</div>
                                     </label>
                                 @empty
                                     <p class="text-sm text-amber-700 bg-amber-50 rounded-lg p-3">Soal ini belum memiliki opsi jawaban.</p>
@@ -109,7 +109,7 @@
                                 <p class="text-xs font-black uppercase tracking-wide text-slate-500">Tentukan kunci untuk setiap pernyataan</p>
                                 @forelse($question->options as $option)
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-slate-200">
-                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! $option->option_text ?: 'Pernyataan tanpa teks' !!}</div>
+                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! \App\Support\HtmlSanitizer::clean($option->option_text ?: 'Pernyataan tanpa teks') !!}</div>
                                         <div class="flex items-center gap-4 shrink-0">
                                             <label class="inline-flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
                                                 <input type="radio" name="answer-{{ $question->id }}-{{ $option->id }}" value="1"
@@ -132,7 +132,7 @@
                                 <p class="text-xs font-black uppercase tracking-wide text-slate-500">Atur bobot nilai setiap opsi</p>
                                 @forelse($question->options as $option)
                                     <label class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-slate-200">
-                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! $option->option_text ?: 'Opsi tanpa teks' !!}</div>
+                                        <div class="prose-custom min-w-0 text-sm text-slate-700">{!! \App\Support\HtmlSanitizer::clean($option->option_text ?: 'Opsi tanpa teks') !!}</div>
                                         <span class="flex items-center gap-2 text-sm font-bold text-slate-500">
                                             Bobot
                                             <input type="number" min="0" max="999999.99" step="0.01" value="{{ $option->score_weight }}"
@@ -149,9 +149,9 @@
                                 <p class="text-xs font-black uppercase tracking-wide text-slate-500">Pasangan berikut adalah kunci menjodohkannya</p>
                                 @forelse($question->matches as $match)
                                     <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-xl border border-slate-200 text-sm text-slate-700">
-                                        <div class="prose-custom min-w-0 flex-1">{!! $match->premise_text ?: 'Pernyataan kosong' !!}</div>
+                                        <div class="prose-custom min-w-0 flex-1">{!! \App\Support\HtmlSanitizer::clean($match->premise_text ?: 'Pernyataan kosong') !!}</div>
                                         <i class="fas fa-arrow-right text-indigo-400"></i>
-                                        <div class="prose-custom min-w-0 flex-1">{!! $match->target_text ?: 'Pasangan kosong' !!}</div>
+                                        <div class="prose-custom min-w-0 flex-1">{!! \App\Support\HtmlSanitizer::clean($match->target_text ?: 'Pasangan kosong') !!}</div>
                                     </div>
                                 @empty
                                     <p class="text-sm text-amber-700 bg-amber-50 rounded-lg p-3">Soal ini belum memiliki pasangan.</p>
