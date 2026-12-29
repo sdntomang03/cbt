@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\ScoringProfileController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\BarangController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ImageUploadController;
 use App\Http\Controllers\KawanBacaController;
@@ -40,6 +41,17 @@ Route::get('/', function () {
     return view('welcome');
 })->name('welcome');
 Route::get('/ranking-nasional', [PublicExamController::class, 'nationalRanking'])->name('public.ranking.nasional');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
+    Route::get('/barang/template', [BarangController::class, 'template'])->name('barang.template');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/barang', [BarangController::class, 'store'])->name('barang.store');
+        Route::delete('/barang/tahun', [BarangController::class, 'destroyYear'])->name('barang.destroy-year');
+    });
+});
+
 // ==================================================================
 // ROUTE DASHBOARD (PINTU GERBANG)
 // ==================================================================
